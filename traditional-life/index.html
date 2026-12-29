@@ -1,0 +1,3350 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>전통형 생명보험 프라이싱</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;800&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  button, select, summary, input:not([type="checkbox"],[type="radio"]) { min-height: 2.25rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+  :root{
+    --bg:#eef1f5; --panel:#ffffff; --ink:#16233c; --muted:#5b6a82; --line:#d7dee8;
+    --navy:#1b3a6b; --teal:#0e7c74; --red:#b3402e; --chip:#e7edf5; --chip-on:#1b3a6b;
+    --row-alt:#f4f7fb; --warn-bg:#fdf3e3; --warn-ink:#7a5410; --err:#b3261e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0d1420; --panel:#16202f; --ink:#e6edf7; --muted:#9db0c8; --line:#2b3a50;
+      --navy:#7aa7e8; --teal:#3ec6b8; --red:#e88a76; --chip:#1e2c42; --chip-on:#2c4f8f;
+      --row-alt:#131e2e; --warn-bg:#33280f; --warn-ink:#e8c87a; --err:#f2a49e; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    font-variant-numeric:tabular-nums; line-height:1.5;}
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 48px}
+  h1{font-family:"Noto Serif KR",serif;font-size:1.55rem;margin:2px 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:.93rem;line-height:1.65}
+  .sub b{color:var(--ink)}
+  .sub p{margin:0}
+  .sub p + p{margin-top:9px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .panel h2{font-size:1rem;margin:0 0 12px;font-family:"Noto Serif KR",serif}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:end}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field>span,.field>label{font-size:.8rem;font-weight:700;color:var(--muted);letter-spacing:.02em}
+  .seg{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px}
+  .seg button{border:0;background:transparent;color:var(--ink);padding:6px 14px;border-radius:8px;
+    font-size:.92rem;font-weight:600;cursor:pointer;min-width:52px}
+  .seg button[aria-pressed="true"]{background:var(--chip-on);color:#fff}
+  input[type="number"],input[type="text"],input[type="date"],textarea,select{background:var(--panel);color:var(--ink);border:1px solid var(--line);
+    border-radius:9px;padding:7px 10px;font-size:.95rem;font-family:inherit}
+  input[type="number"]{width:96px}
+  input[readonly]{background:var(--chip);color:var(--muted)}
+  .unit{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:.9rem}
+  .presets{display:flex;gap:5px;flex-wrap:wrap}
+  .presets button{border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:999px;padding:4px 11px;font-size:.83rem;cursor:pointer;font-weight:600}
+  .presets button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .badge{display:inline-block;background:var(--chip);color:var(--navy);border-radius:999px;
+    padding:2px 10px;font-size:.8rem;font-weight:700}
+  .badge.custom{background:var(--warn-bg);color:var(--warn-ink)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .results{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:9px}
+  .res{border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:var(--row-alt)}
+  .res .name{font-size:.8rem;color:var(--muted);font-weight:600}
+  .res .sym{font-family:"IBM Plex Mono",monospace;font-size:.78rem;color:var(--teal)}
+  .res .val{font-family:"IBM Plex Mono",monospace;font-size:1.13rem;font-weight:600;margin-top:2px;word-break:break-all}
+  .res .note{font-size:.74rem;color:var(--muted)}
+  #cfSummary{grid-template-columns:1fr}
+  #cfSummary .val{font-size:1.25rem}
+  .surv-panel .chart-box{max-width:640px}
+  .chart-box{width:100%}
+  .chart-box svg{width:100%;height:auto;display:block}
+  .legend{display:flex;gap:16px;font-size:.8rem;color:var(--muted);margin-top:4px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+  details.panel summary{cursor:pointer;font-weight:700;font-family:"Noto Serif KR",serif;font-size:1rem;min-height:36px;display:flex;align-items:center}
+  textarea{width:100%;min-height:130px;font-family:"IBM Plex Mono",monospace;font-size:.85rem;resize:vertical;margin-top:10px}
+  .btnrow{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px;align-items:center}
+  .btn{border:0;border-radius:10px;padding:9px 17px;font-size:.92rem;font-weight:700;cursor:pointer;
+    background:var(--navy);color:#fff;min-height:40px}
+  .btn.ghost{background:var(--chip);color:var(--ink)}
+  .help{font-size:.85rem;color:var(--muted);margin:8px 0 0;line-height:1.65}
+  .help:empty{display:none}
+  .help + .help{margin-top:9px}
+  .para{display:block}
+  .para + .para{margin-top:9px}
+  .help > .para{margin-top:9px}
+  .help code{font-family:"IBM Plex Mono",monospace;background:var(--chip);padding:1px 6px;border-radius:5px;font-size:.8rem}
+  .msg{font-size:.88rem;margin-top:10px;display:none}
+  .msg.err{display:block;color:var(--err)}
+  .msg.ok{display:block;color:var(--teal);font-weight:600}
+  .table-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .table-head h2{margin:0}
+  .range{display:flex;gap:8px;align-items:center;font-size:.88rem;color:var(--muted)}
+  .range input{width:70px}
+  .coltabs{display:none}
+  .tblwrap{overflow:hidden;border:1px solid var(--line);border-radius:11px}
+  table{border-collapse:collapse;width:100%;font-size:.86rem}
+  th,td{padding:5px 9px;text-align:right;white-space:nowrap}
+  th{background:var(--navy);color:#fff;font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:.82rem;
+    position:sticky;top:0}
+  th:first-child,td:first-child{text-align:center;font-weight:700}
+  tbody tr:nth-child(even){background:var(--row-alt)}
+  tbody tr.hl{background:var(--warn-bg)}
+  td{font-family:"IBM Plex Mono",monospace;font-size:.83rem}
+  .tblscroll{max-height:560px;overflow-y:auto;overflow-x:hidden}
+  @media(max-width:820px){
+    .coltabs{display:flex;background:var(--chip);border-radius:10px;padding:3px;gap:3px;width:100%}
+    .coltabs button{flex:1;border:0;background:transparent;color:var(--ink);padding:7px 4px;border-radius:8px;
+      font-size:.88rem;font-weight:700;cursor:pointer}
+    .coltabs button[aria-pressed="true"]{background:var(--chip-on);color:#fff}
+    th,td{padding:5px 6px}
+    table{font-size:.8rem} td{font-size:.78rem}
+  }
+  /* 맨 아래 계약 기수표: 열이 많아 조금 촘촘하게 */
+  .prem-line{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;
+    background:var(--row-alt);border:1px solid var(--line);border-radius:10px;
+    padding:9px 13px;margin-top:10px;font-size:.92rem}
+  .prem-line b{font-family:"IBM Plex Mono",monospace;font-weight:600}
+  .prem-line .sel{color:var(--teal);font-weight:700}
+  .prem-line .sel b{color:var(--teal)}
+  #gtTbl{font-size:.8rem}
+  #gtTbl th,#gtTbl td{padding:5px 6px}
+  #gtTbl td{font-size:.78rem}
+  @media(max-width:820px){
+    #gtTbl th{white-space:normal;word-break:keep-all}
+  }
+  .formula{font-size:.86rem;color:var(--muted);margin:0;line-height:1.65}
+  .formula + .formula{margin-top:9px}
+  .formula b{color:var(--ink)}
+  .formula .mono{font-family:"IBM Plex Mono",monospace;color:var(--ink)}
+  footer{font-size:.82rem;color:var(--muted);margin-top:6px;line-height:1.65}
+  footer p{margin:0}
+  footer p + p{margin-top:9px}
+  .tabs{display:flex;gap:6px;margin:0 0 14px;background:var(--chip);border-radius:12px;padding:4px}
+  .tabs button{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);border-radius:9px;
+    padding:9px 6px;font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit}
+  .tabs button[aria-selected="true"]{background:var(--chip-on);color:#fff}
+  .tabs button .tab-sub{display:block;font-size:.7rem;font-weight:600;opacity:.75;margin-top:1px}
+  [hidden]{display:none!important}
+  .cf-inputs{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;margin-bottom:12px}
+  .cf-inputs input[type="number"]{width:104px}
+  .cf-inputs select{min-height:40px}
+  .exp-group{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+  .exp-group h3{font-size:.92rem;margin:0 0 9px}
+  .exp-group h3 span{color:var(--muted);font-size:.8rem;font-weight:600;margin-left:6px}
+  .exp-group .cf-inputs{margin-bottom:4px}
+  .neg{color:var(--red)}
+  .pos{color:var(--teal);font-weight:700}
+  .sens th:first-child,.sens td:first-child{text-align:left;font-family:inherit;font-weight:600}
+  @media(max-width:820px){
+    #raTbl,#tvSens,#tvCurveTbl{font-size:.78rem}
+    #raTbl th,#raTbl td,#tvSens th,#tvSens td,#tvCurveTbl th,#tvCurveTbl td{white-space:normal;padding:5px 4px;word-break:keep-all}
+    #raTbl td,#tvSens td,#tvCurveTbl td{font-size:.76rem}
+  }
+  @media(max-width:820px){
+    .tabs{display:grid;grid-template-columns:1fr 1fr}
+    .tabs button{padding:8px 4px;font-size:.92rem}
+    .tabs button:last-child{grid-column:span 2}
+    .tabs button .tab-sub{font-size:.68rem}
+  }
+  .doc-layout{display:grid;grid-template-columns:302px 1fr;gap:14px;align-items:start}
+  @media(max-width:900px){.doc-layout{grid-template-columns:1fr}}
+  .doc-controls .field{margin-bottom:12px}
+  .doc-controls input[type="number"],.doc-controls input[type="text"],
+  .doc-controls input[type="date"],.doc-controls select{width:100%}
+  .doc-controls .unit input[type="number"]{width:100%}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:.9rem;margin:0}
+  .kv dt{color:var(--muted);font-weight:600;white-space:nowrap}
+  .kv dd{margin:0;text-align:right;font-weight:600;word-break:break-all}
+  /* 산출방법서는 실제 기초서류처럼 흰 종이 문서로 표시한다 (다크 모드에서도 동일) */
+  .paper{padding:44px 48px;background:#fff;color:#1a2332;
+    font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.75;
+    box-shadow:0 2px 14px rgba(22,35,60,.10)}
+  @media(max-width:820px){.paper{padding:24px 16px}}
+  .paper .doc-company{text-align:center;font-size:.92rem;letter-spacing:.3em;margin:0 0 30px;color:#33415c;overflow-wrap:anywhere}
+  .paper .doc-title{overflow-wrap:anywhere}
+  .paper .doc-kind{text-align:center;font-size:1.5rem;font-weight:800;letter-spacing:.08em;margin:0;line-height:1.45}
+  .paper .doc-title{text-align:center;font-size:1.18rem;font-weight:600;margin:10px 0 0}
+  .paper .doc-rule{border:0;border-top:3px double #1b3a6b;margin:20px 0}
+  .paper .doc-eff{text-align:center;font-size:.95rem;margin:0 0 22px}
+  .paper h3{font-size:1rem;font-weight:800;margin:28px 0 7px}
+  .paper h4{font-size:.95rem;font-weight:800;margin:17px 0 5px}
+  .paper ul.plain{list-style:none;margin:4px 0 8px;padding-left:1.1em}
+  .paper ul.plain li{margin:2px 0;font-size:.93rem}
+  .paper .annex{text-align:center;font-weight:800;margin:48px 0 2px;font-size:1rem}
+  .paper .annex-title{text-align:center;font-weight:800;font-size:1.12rem;margin:0 0 10px;letter-spacing:.06em}
+  .paper p{margin:7px 0;font-size:.93rem;text-align:justify}
+  .paper p.indent{padding-left:1.2em;text-indent:-1.2em}
+  .paper .toc{margin:6px 0 4px;padding:0;list-style:none;font-size:.93rem}
+  .paper .toc li{margin:3px 0}
+  .paper .toc .toc-sub{padding-left:1.4em;font-size:.88rem;color:#33415c}
+  .paper .unit-note{text-align:right;font-size:.8rem;color:#5b6a82;margin:10px 0 2px}
+  .paper table{font-size:.88rem;margin:6px 0 10px;width:100%}
+  .paper th{background:#eef1f6;color:#1a2332;font-family:inherit;position:static;
+    text-align:center;border:1px solid #b9c2cf;font-weight:700;padding:6px 9px}
+  .paper td{font-family:inherit;border:1px solid #b9c2cf;white-space:normal;
+    text-align:left;padding:6px 9px;vertical-align:top}
+  .paper td:first-child{font-weight:600;background:#f7f8fa;width:32%}
+  .paper table.grid td:first-child{width:auto;background:transparent}
+  .paper td.num{font-family:"IBM Plex Mono",monospace;text-align:right;white-space:nowrap}
+  .paper td.ctr{text-align:center}
+  .paper tr.hl td{background:#fdf3e3}
+  .paper .tblwrap{border:0;border-radius:0;overflow:visible}
+  .paper .sign td{height:2.6em}
+  .paper .sign td:first-child{width:16%;text-align:center}
+  .doc-formula{padding:7px 10px;text-align:center;font-size:.95rem;line-height:1.9;
+    white-space:pre-wrap;word-break:break-word;margin:6px 0}
+  .paper .doc-note{font-size:.84rem;color:#5b6a82;text-align:justify}
+  @media(max-width:820px){
+    .paper table{font-size:.8rem}
+    .paper td,.paper th{padding:5px 6px}
+    .paper td.num{white-space:normal;word-break:break-all}
+    .paper .doc-kind{font-size:1.25rem}
+  }
+  .cf-msg{font-size:.9rem;color:var(--err);margin:4px 0 0;display:none}
+  .cf-msg.on{display:block}
+  @media print{
+    body{background:#fff} .tabs,.btnrow,.coltabs,.presets,details.panel{display:none!important}
+    .tblscroll{max-height:none;overflow:visible} .panel{break-inside:avoid}
+    /* 산출방법서 단계에서는 문서만 A4로 인쇄한다 */
+    body[data-view="doc"] h1,body[data-view="doc"] .sub,
+    body[data-view="doc"] section[aria-label="산출 조건"],
+    body[data-view="doc"] .doc-controls,body[data-view="doc"] footer{display:none!important}
+    body[data-view="doc"] .wrap{max-width:none;padding:0}
+    body[data-view="doc"] .doc-layout{display:block}
+    body[data-view="doc"] .paper{border:0;box-shadow:none;padding:0}
+    .paper h3,.paper h4{break-after:avoid}
+    .paper .annex-start{break-before:page}
+    .paper table,.doc-formula{break-inside:avoid}
+  }
+  @page{size:A4;margin:18mm 16mm}
+</style>
+</head>
+<body data-view="gisupyo">
+<div class="wrap">
+  <h1>전통형 생명보험 프라이싱</h1>
+  <div class="sub">
+    <p><b>전통형 생명보험</b>(양로·정기·종신) 전용입니다. 연금보험과 금리연동형은 따로 만듭니다.</p>
+    <p>사망률은 입력하지 않으면 <b>2025년 국민생명표</b>를 씁니다.</p>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="계산 메뉴">
+    <button type="button" role="tab" id="tabGisupyo" aria-selected="true" aria-controls="viewGisupyo">1 시산보험료
+      <span class="tab-sub">기수표·계약 조건·영업보험료</span></button>
+    <button type="button" role="tab" id="tabDiscount" aria-selected="false" aria-controls="viewDiscount">2 할인율
+      <span class="tab-sub">금감원 금리곡선 입력</span></button>
+    <button type="button" role="tab" id="tabCashflow" aria-selected="false" aria-controls="viewCashflow">3 현금흐름
+      <span class="tab-sub">실제 가정·현금흐름</span></button>
+    <button type="button" role="tab" id="tabRA" aria-selected="false" aria-controls="viewRA">4 위험조정
+      <span class="tab-sub">충격방식 RA·위험별 ΔBEL</span></button>
+    <button type="button" role="tab" id="tabTVOG" aria-selected="false" aria-controls="viewTVOG">5 TVOG
+      <span class="tab-sub">보증 시간가치 (기본 0)</span></button>
+    <button type="button" role="tab" id="tabProfit" aria-selected="false" aria-controls="viewProfit">6 수익성
+      <span class="tab-sub">신계약 가치·CSM·민감도</span></button>
+    <button type="button" role="tab" id="tabDoc" aria-selected="false" aria-controls="viewDoc">7 산출방법서
+      <span class="tab-sub">확정 후 기초서류 문서</span></button>
+  </nav>
+
+  <div id="viewGisupyo" role="tabpanel" aria-labelledby="tabGisupyo">
+  <section class="panel" aria-label="산출 조건">
+    <h2>산출 기초율</h2>
+    <div class="controls">
+      <div class="field"><span>성별</span>
+        <div class="seg" id="sexSeg">
+          <button type="button" data-sex="m" aria-pressed="true">남자</button>
+          <button type="button" data-sex="f" aria-pressed="false">여자</button>
+        </div>
+      </div>
+      <div class="field"><label for="rate">예정이율 i</label>
+        <div class="unit"><input type="number" id="rate" value="2.5" step="0.1" min="-5" max="30"> %</div>
+        <div class="presets" id="ratePresets">
+          <button type="button" data-r="0">0%</button>
+          <button type="button" data-r="1.5">1.5%</button>
+          <button type="button" data-r="2.5" aria-pressed="true">2.5%</button>
+          <button type="button" data-r="3">3%</button>
+          <button type="button" data-r="4">4%</button>
+          <button type="button" data-r="5">5%</button>
+        </div>
+      </div>
+      <div class="field"><label for="mult">사망률 배율</label>
+        <div class="unit"><input type="number" id="mult" value="100" step="5" min="0" max="1000"> %</div>
+        <div class="presets" id="multPresets">
+          <button type="button" data-m="70">70%</button>
+          <button type="button" data-m="100" aria-pressed="true">100%</button>
+          <button type="button" data-m="120">120%</button>
+        </div>
+      </div>
+      <div class="field"><span>적용 중인 표</span>
+        <span class="badge" id="srcBadge">2025년 국민생명표 · 남자 사망률</span>
+      </div>
+    </div>
+  </section>
+
+    <section class="panel" aria-label="현금흐름 조건">
+      <h2>계약 조건과 예정사업비</h2>
+      <div class="cf-inputs">
+        <div class="field"><label for="cfProduct">상품</label>
+          <select id="cfProduct">
+            <option value="endow" selected>양로보험</option>
+            <option value="term">정기보험</option>
+            <option value="whole">종신보험</option>
+          </select></div>
+        <div class="field"><label for="cfAge">가입연령 x</label>
+          <div class="unit"><input type="number" id="cfAge" value="40" min="0" max="130"> 세</div></div>
+        <div class="field"><label for="cfTerm">보험기간 n</label>
+          <div class="unit"><input type="number" id="cfTerm" value="20" min="1" max="130"> 년</div></div>
+        <div class="field"><label for="cfPay">납입기간 m</label>
+          <div class="unit"><input type="number" id="cfPay" value="20" min="1" max="130"> 년</div></div>
+        <div class="field"><label for="cfFreq">납입주기 m′</label>
+          <select id="cfFreq">
+            <option value="1" selected>연납 (연 1회)</option>
+            <option value="12">월납 (연 12회)</option>
+          </select></div>
+        <div class="field"><label for="cfSA">보험가입금액</label>
+          <div class="unit"><input type="number" id="cfSA" value="100000000" step="10000000" min="0" style="width:140px"> 원</div></div>
+      </div>
+      <div class="exp-group">
+        <h3>계약체결비용<span>가입 시 1회 · 세 기준의 합계</span></h3>
+        <div class="cf-inputs">
+          <div class="field"><label for="cfA1">α<sub>1</sub> · 가입금액 대비</label>
+            <div class="unit"><input type="number" id="cfA1" value="0.5" step="0.1" min="0" max="50"> %</div></div>
+          <div class="field"><label for="cfA2">α<sub>2</sub> · 영업보험료(연환산) 대비</label>
+            <div class="unit"><input type="number" id="cfA2" value="10" step="1" min="0" max="1000"> %</div></div>
+          <div class="field"><label for="cfA3">α<sub>3</sub> · 기준연납순보험료 대비</label>
+            <div class="unit"><input type="number" id="cfA3" value="50" step="5" min="0" max="1000"> %</div></div>
+        </div>
+      </div>
+      <div class="exp-group">
+        <h3>계약관리비용<span>연납은 연초·월납은 매월 초 · 납입중과 납입후 구분</span></h3>
+        <div class="cf-inputs">
+          <div class="field"><label for="cfB1">β<sub>1</sub> · 납입중 가입금액 대비</label>
+            <div class="unit"><input type="number" id="cfB1" value="0.05" step="0.01" min="0" max="10"> %</div></div>
+          <div class="field"><label for="cfB2">β<sub>2</sub> · 납입중 영업보험료(매회) 대비</label>
+            <div class="unit"><input type="number" id="cfB2" value="2" step="0.5" min="0" max="90"> %</div></div>
+          <div class="field"><label for="cfBPost">β′ · 납입후 가입금액 대비</label>
+            <div class="unit"><input type="number" id="cfBPost" value="0.05" step="0.01" min="0" max="10"> %</div></div>
+        </div>
+      </div>
+      <div class="exp-group">
+        <h3>수금비<span>납입중 매회 · 별도 구분</span></h3>
+        <div class="cf-inputs">
+          <div class="field"><label for="cfGamma">γ · 영업보험료(매회) 대비</label>
+            <div class="unit"><input type="number" id="cfGamma" value="2" step="0.5" min="0" max="90"> %</div></div>
+          <div class="field"><label for="cfAmort">해약공제기간 (자동 설정)</label>
+            <div class="unit"><input type="number" id="cfAmort" value="7" readonly aria-readonly="true"> 년</div></div>
+        </div>
+      </div>
+      <p class="help">사업비 기본값은 계산 예시용 가정입니다. 종신보험은 보험기간을 표의 끝까지로 잡습니다.</p>
+      <p class="cf-msg" id="cfMsg" role="alert"></p>
+    </section>
+
+    <div class="grid2">
+      <section class="panel" aria-label="보험료 요약">
+        <h2>보험료 요약</h2>
+        <div class="results" id="cfSummary"></div>
+        <p class="help" id="cfNote"></p>
+      </section>
+      <section class="panel" aria-label="적립액과 해약환급금 곡선">
+        <h2>계약자적립액과 해약환급금</h2>
+        <div class="chart-box" id="cfChart"></div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>계약자적립액 (순보험료식)</span>
+          <span><i style="background:var(--red)"></i>해약환급금 (적립액 − 해약공제액)</span>
+        </div>
+        <p class="help">해약공제액은 계약체결비용의 미상각 잔액(해약공제기간 균등 상각)입니다.</p>
+        <p class="help">입력한 계약체결비용 전액을 공제 기준으로 쓰며, 표준해약공제액 한도는 적용하지 않습니다.</p>
+      </section>
+    </div>
+
+
+  <section class="panel surv-panel" aria-label="생존 곡선">
+    <h2>생존자 곡선과 사망률</h2>
+    <div class="chart-box" id="chart"></div>
+    <div class="legend">
+      <span><i style="background:var(--teal)"></i>생존자 l<sub>x</sub> (왼쪽 축, 기준 대비 %)</span>
+      <span><i style="background:var(--red)"></i>사망률 q<sub>x</sub> (로그 눈금)</span>
+    </div>
+  </section>
+
+  <details class="panel" id="customPanel">
+    <summary>사망률 직접 입력 (붙여넣기 · CSV 파일)</summary>
+    <p class="help">한 줄에 <code>나이, 사망률</code> 형식, 또는 사망률만 한 줄에 하나씩(시작나이부터) 넣으세요. 나이는 빠짐없이 이어져야 합니다.</p>
+    <div class="btnrow">
+      <div class="field"><label for="startAge">사망률만 넣을 때 시작나이</label>
+        <div class="unit"><input type="number" id="startAge" value="0" min="0" max="130"> 세</div></div>
+      <div class="field"><label for="fileIn">CSV 파일 불러오기</label>
+        <input type="file" id="fileIn" accept=".csv,.txt,text/csv,text/plain" style="min-height:40px"></div>
+    </div>
+    <textarea id="customText" placeholder="예)
+나이,사망률
+0,0.00205
+1,0.00025
+2,0.00015
+…" aria-label="사망률 입력"></textarea>
+    <div class="btnrow">
+      <button type="button" class="btn" id="applyCustom">입력한 표 적용</button>
+      <button type="button" class="btn ghost" id="resetDefault">국민생명표로 되돌리기</button>
+    </div>
+    <p class="msg" id="customMsg" role="status"></p>
+  </details>
+
+
+  <section class="panel" aria-label="기수표">
+    <div class="table-head">
+      <h2>기수표 <span id="gtMeta" style="color:var(--muted);font-size:.82rem;font-family:inherit"></span></h2>
+      <button type="button" class="btn ghost" id="gtDlCsv" style="padding:7px 13px">CSV 내려받기</button>
+    </div>
+    <div class="prem-line" id="gtPremLine" aria-label="가입금액 10만원당 순보험료·영업보험료와 기준연납순보험료"></div>
+    <div class="coltabs" id="gtColTabs" role="group" aria-label="기수표 열 묶음 선택" style="margin-top:10px">
+      <button type="button" data-g="comm1" aria-pressed="true">q·l·D</button>
+      <button type="button" data-g="comm2" aria-pressed="false">C·N·M</button>
+      <button type="button" data-g="result" aria-pressed="false">적립·환급</button>
+    </div>
+    <div class="tblwrap" style="margin-top:10px">
+      <div class="tblscroll"><table id="gtTbl" aria-label="경과연수별 기수와 계약자적립액·해약환급금"></table></div>
+    </div>
+    <p class="help" id="gtNote"></p>
+  </section>
+
+    <div class="btnrow" style="justify-content:flex-end">
+      <button type="button" class="btn" data-next="discount">다음 단계: 할인율 →</button>
+    </div>
+  </div><!-- /viewGisupyo -->
+
+  <div id="viewDiscount" role="tabpanel" aria-labelledby="tabDiscount" hidden>
+    <section class="panel" aria-label="할인율 입력">
+      <h2>할인율 곡선 입력</h2>
+      <div class="cf-inputs">
+        <div class="field"><label for="pfCurveKind">평가 할인 곡선 (금감원)</label>
+          <select id="pfCurveKind">
+            <option value="va" selected>조정 무위험 (변동성조정 VA)</option>
+            <option value="lp">조정 무위험 (유동성프리미엄 LP)</option>
+            <option value="base">기본 무위험</option>
+          </select></div>
+        <div class="field"><label for="tvFile">금감원 금리 파일 불러오기 (.xlsm·.xlsx)</label>
+          <input type="file" id="tvFile" accept=".xlsm,.xlsx" style="min-height:40px"></div>
+        <div class="field"><label for="pfCurveShift">곡선 평행이동</label>
+          <div class="unit"><input type="number" id="pfCurveShift" value="0" step="0.25" min="-5" max="10"> %p</div></div>
+        <div class="field"><span>적용 중인 곡선</span>
+          <span class="badge" id="pfCurveBadge">금융감독원 2026년 11월 파일 · 산출시점 2026-11-30</span></div>
+      </div>
+      <p class="help">기본 곡선은 금융감독원 IFRS17·K-ICS 할인율 파일(2026년 11월, 산출시점 2026-11-30)입니다. 새 파일을 불러오면 곡선이 교체됩니다.</p>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="tvResetCurve">2026년 11월 곡선으로 되돌리기</button>
+      </div>
+      <p class="msg" id="tvMsg" role="status"></p>
+    </section>
+
+      <section class="panel" aria-label="금리곡선">
+        <h2>Spot 곡선</h2>
+        <div class="chart-box" id="tvChart"></div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>Spot 금리 (연 단위)</span>
+          <span><i style="background:var(--red)"></i>최저보증이율 g (5단계 TVOG에서 조정)</span>
+        </div>
+      </section>
+
+    <section class="panel" aria-label="만기별 금리곡선">
+      <h2>만기별 금리곡선</h2>
+      <div class="tblwrap">
+        <table class="sens" id="tvCurveTbl" aria-label="만기별 Spot 금리와 할인계수"></table>
+      </div>
+    </section>
+
+    <div class="btnrow" style="justify-content:flex-end">
+      <button type="button" class="btn" data-next="cashflow">다음 단계: 현금흐름 →</button>
+    </div>
+  </div><!-- /viewDiscount -->
+
+  <div id="viewCashflow" role="tabpanel" aria-labelledby="tabCashflow" hidden>
+    <section class="panel" aria-label="현금흐름 가정">
+      <h2>실제 경험 가정</h2>
+      <div class="cf-inputs">
+        <div class="field"><label for="pfLapse1">해지율 (1차년도)</label>
+          <div class="unit"><input type="number" id="pfLapse1" value="10" step="1" min="0" max="95"> %</div></div>
+        <div class="field"><label for="pfLapse2">해지율 (2차년도 이후)</label>
+          <div class="unit"><input type="number" id="pfLapse2" value="3" step="0.5" min="0" max="95"> %</div></div>
+        <div class="field"><label for="pfMort">실제 사망률 (예정 대비)</label>
+          <div class="unit"><input type="number" id="pfMort" value="80" step="5" min="0" max="300"> %</div></div>
+        <div class="field"><label for="pfExp">실제 사업비 (예정 대비)</label>
+          <div class="unit"><input type="number" id="pfExp" value="90" step="5" min="0" max="300"> %</div></div>
+      </div>
+      <p class="help"><span class="para" id="pfContract"></span></p>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="pfGoCashflow" style="padding:5px 12px">계약 조건 바꾸기</button>
+        <button type="button" class="btn ghost" id="cfGoDiscount" style="padding:5px 12px">할인율 바꾸기</button>
+      </div>
+      <p class="help">기본 가정은 계산 예시용이며 특정 회사의 경험률이 아닙니다.</p>
+      <p class="cf-msg" id="pfMsg" role="alert"></p>
+    </section>
+
+    <section class="panel" aria-label="연도별 수익성">
+      <div class="table-head">
+        <h2>실제 가정 <span id="pfPeriodWord">연도별</span> 현금흐름 <span id="pfTblMeta" style="color:var(--muted);font-size:.82rem;font-family:inherit"></span></h2>
+        <button type="button" class="btn ghost" id="pfDlCsv" style="padding:7px 13px">CSV 내려받기</button>
+      </div>
+      <div class="coltabs" id="pfColTabs" role="group" aria-label="수익성 열 묶음 선택">
+        <button type="button" data-g="flow" aria-pressed="true">현금흐름</button>
+        <button type="button" data-g="pv" aria-pressed="false">순현금·현가·이익</button>
+        <button type="button" data-g="csm" aria-pressed="false">CSM·RA</button>
+      </div>
+      <div class="tblwrap" style="margin-top:10px">
+        <div class="tblscroll"><table id="pfTbl" aria-label="연도별 수익성"></table></div>
+      </div>
+      <p class="help" id="pfTblHelp">단위 만원, 계약 1건당 기대값입니다.</p>
+    </section>
+
+    <div class="btnrow" style="justify-content:flex-end">
+      <button type="button" class="btn" data-next="ra">다음 단계: 위험조정 →</button>
+    </div>
+  </div><!-- /viewCashflow -->
+
+  <div id="viewRA" role="tabpanel" aria-labelledby="tabRA" hidden>
+    <section class="panel" aria-label="충격 가정">
+      <h2>위험별 충격 크기 <span style="color:var(--muted);font-size:.82rem;font-family:inherit">(K-ICS 기본값)</span></h2>
+      <div class="cf-inputs">
+        <div class="field"><label for="raMortUp">사망위험 · 사망률 상승</label>
+          <div class="unit">+<input type="number" id="raMortUp" value="12.5" step="2.5" min="0" max="300"> %</div></div>
+        <div class="field"><label for="raMortDown">장수위험 · 사망률 하락</label>
+          <div class="unit">−<input type="number" id="raMortDown" value="17.5" step="2.5" min="0" max="100"> %</div></div>
+        <div class="field"><label for="raLapseUp">해지위험 · 해지율 상승</label>
+          <div class="unit">+<input type="number" id="raLapseUp" value="35" step="5" min="0" max="300"> %</div></div>
+        <div class="field"><label for="raLapseDown">해지위험 · 해지율 하락</label>
+          <div class="unit">−<input type="number" id="raLapseDown" value="35" step="5" min="0" max="100"> %</div></div>
+        <div class="field"><label for="raMass">대량해지 (보유계약 일시 해지)</label>
+          <div class="unit"><input type="number" id="raMass" value="35" step="5" min="0" max="95"> %</div></div>
+        <div class="field"><label for="raExp">사업비위험 · 사업비 상승</label>
+          <div class="unit">+<input type="number" id="raExp" value="10" step="5" min="0" max="300"> %</div></div>
+        <div class="field"><label for="raExpInfl">사업비 인플레이션 상승</label>
+          <div class="unit">+<input type="number" id="raExpInfl" value="1" step="0.5" min="0" max="10"> %p</div></div>
+        <div class="field"><label for="raCat">대재해위험 · 전염병 (가입금액 대비)</label>
+          <div class="unit"><input type="number" id="raCat" value="0.1" step="0.05" min="0" max="10"> %</div></div>
+        <div class="field"><label for="raMethod">수익성 단계 RA 적용방식</label>
+          <select id="raMethod">
+            <option value="shock" selected>충격방식</option>
+            <option value="prop">현가비례 (RA율)</option>
+          </select></div>
+      </div>
+      <p class="help"><span class="para" id="raContract"></span></p>
+      <p class="help">기본값은 금융감독원 「K-ICS 해설서」(2022.12)의 1년 99.5% 요구자본 충격입니다. 목표 신뢰수준이 낮으면 충격을 축소해 입력하세요.</p>
+      <p class="help">대량해지 기본값은 2023년 12월 개정 시행세칙의 차등 기준에 따라 상품을 바꿀 때 저축성(양로) 35%, 보장성(정기·종신) 25%로 자동 설정됩니다. 장해·질병 등 해당 담보가 없는 위험은 제외했습니다.</p>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="raResetKics">기본값으로 되돌리기</button>
+      </div>
+      <p class="cf-msg" id="raMsg" role="alert"></p>
+    </section>
+
+    <div class="grid2">
+      <section class="panel" aria-label="위험조정 요약">
+        <h2>충격방식 RA 요약</h2>
+        <div class="results" id="raSummary"></div>
+        <p class="help" id="raNote"></p>
+        <div class="btnrow">
+          <button type="button" class="btn" id="raApply">충격방식 RA를 적용하고 TVOG 단계로</button>
+          <button type="button" class="btn ghost" id="raDlCsv">CSV 내려받기</button>
+        </div>
+      </section>
+      <section class="panel" aria-label="위험별 RA 기여도">
+        <h2>위험별 RA 기여도</h2>
+        <div class="chart-box" id="raChart"></div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>위험별 채택 RA (만원)</span>
+          <span><i style="background:var(--red)"></i>상관 반영 후 합산 RA</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="충격별 BEL 변화">
+      <h2>충격별 BEL 변화</h2>
+      <div class="tblwrap">
+        <table class="sens" id="raTbl" aria-label="충격별 BEL 변화와 채택 RA"></table>
+      </div>
+      <p class="help">단위 만원입니다. 금리 충격과 재보험은 반영하지 않았습니다.</p>
+    </section>
+
+    <div class="btnrow" style="justify-content:flex-end">
+      <button type="button" class="btn" data-next="tvog">다음 단계: TVOG →</button>
+    </div>
+  </div><!-- /viewRA -->
+
+  <div id="viewTVOG" role="tabpanel" aria-labelledby="tabTVOG" hidden>
+    <section class="panel" aria-label="보증 조건">
+      <h2>보증 조건</h2>
+      <div class="cf-inputs">
+        <div class="field"><label for="tvGuarantee">최저보증이율 보증</label>
+          <select id="tvGuarantee">
+            <option value="off" selected>보증 없음 (금리확정형 · TVOG 0)</option>
+            <option value="on">보증 있음 (참고 계산)</option>
+          </select></div>
+        <div class="field"><label for="tvG">최저보증이율 g</label>
+          <div class="unit"><input type="number" id="tvG" value="2" step="0.25" min="-2" max="15"> %</div></div>
+        <div class="field"><label for="tvSpread">공시이율 스프레드 (시장금리 −)</label>
+          <div class="unit"><input type="number" id="tvSpread" value="0.5" step="0.1" min="-2" max="10"> %p</div></div>
+        <div class="field"><label for="tvVol">금리 변동성 σ (Hull–White)</label>
+          <div class="unit"><input type="number" id="tvVol" value="0.8" step="0.1" min="0" max="5"> %</div></div>
+        <div class="field"><label for="tvMeanRev">평균회귀 속도 a</label>
+          <div class="unit"><input type="number" id="tvMeanRev" value="10" step="1" min="0" max="100"> %</div></div>
+        <div class="field"><label for="tvScenarios">시나리오 수</label>
+          <select id="tvScenarios">
+            <option value="500">500개</option>
+            <option value="1000">1,000개</option>
+            <option value="2000" selected>2,000개</option>
+            <option value="5000">5,000개</option>
+          </select></div>
+        <div class="field"><label for="tvDynLapse">해지율 금리연동</label>
+          <select id="tvDynLapse">
+            <option value="static" selected>정적 해지율</option>
+            <option value="dynamic">동적 해지율</option>
+          </select></div>
+        <div class="field"><label for="tvLapseBeta">해지 민감도 β</label>
+          <div class="unit"><input type="number" id="tvLapseBeta" value="5" step="1" min="0" max="50"></div></div>
+      </div>
+      <p class="help"><span class="para" id="tvContract"></span></p>
+      <p class="help">전통형(금리확정형)은 이율보증 옵션이 없어 기본값이 「보증 없음」이고, 이때 TVOG는 0입니다. 「보증 있음」은 공시이율(시장금리 − 스프레드)과 최저보증이율이 있는 상품을 가정한 참고 계산입니다.</p>
+      <p class="help">보증·변동성 값은 계산 예시용 가정이며, 금리 시나리오는 Hull–White 1요인 간이 모형입니다.</p>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="tvDlCsv">CSV 내려받기</button>
+      </div>
+      <p class="cf-msg" id="tvErr" role="alert"></p>
+    </section>
+
+      <section class="panel" aria-label="TVOG 요약">
+        <h2>TVOG 요약</h2>
+        <div class="results" id="tvSummary"></div>
+        <p class="help" id="tvNote"></p>
+      </section>
+
+    <section class="panel" aria-label="TVOG 민감도">
+      <h2>TVOG 민감도</h2>
+      <div class="tblwrap">
+        <table class="sens" id="tvSens" aria-label="보증 조건별 TVOG 민감도"></table>
+      </div>
+      <p class="help">단위 만원입니다.</p>
+    </section>
+
+    <div class="btnrow" style="justify-content:flex-end">
+      <button type="button" class="btn" data-next="profit">다음 단계: 수익성 →</button>
+    </div>
+  </div><!-- /viewTVOG -->
+
+  <div id="viewProfit" role="tabpanel" aria-labelledby="tabProfit" hidden>
+    <section class="panel" aria-label="수익성 적용 조건">
+      <h2>RA 적용 조건</h2>
+      <div class="cf-inputs">
+        <div class="field"><label for="pfRaMethod">RA 산출방식</label>
+          <select id="pfRaMethod">
+            <option value="shock" selected>충격방식 (4단계 위험조정)</option>
+            <option value="prop">현가비례 (RA율)</option>
+          </select></div>
+        <div class="field"><label for="pfRA">RA율 (보험금·사업비 현가 대비)</label>
+          <div class="unit"><input type="number" id="pfRA" value="1.5" step="0.5" min="0" max="20"> %</div></div>
+      </div>
+      <div class="btnrow">
+        <button type="button" class="btn ghost" id="pfGoRA" style="padding:5px 12px">충격 크기 조정하기</button>
+        <button type="button" class="btn ghost" id="pfGoTVOG" style="padding:5px 12px">TVOG 조건 조정하기</button>
+      </div>
+      <p class="cf-msg" id="pfMsg2" role="alert"></p>
+    </section>
+
+    <div class="grid2">
+      <section class="panel" aria-label="수익성 요약">
+        <h2>신계약 가치와 CSM</h2>
+        <div class="results" id="pfSummary"></div>
+        <p class="help" id="pfNote"></p>
+      </section>
+      <section class="panel" aria-label="CSM 시현 패턴">
+        <h2>CSM 잔액과 시현 패턴</h2>
+        <div class="chart-box" id="pfChart"></div>
+        <div class="legend">
+          <span><i style="background:var(--teal)"></i>CSM 잔액 (왼쪽 축, 만원)</span>
+          <span><i style="background:var(--red)"></i>당기 CSM 시현액 (오른쪽 축, 만원)</span>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="민감도 분석">
+      <h2>민감도 분석</h2>
+      <div class="tblwrap">
+        <table class="sens" id="pfSens" aria-label="가정별 민감도"></table>
+      </div>
+      <p class="help">단위 만원입니다.</p>
+    </section>
+
+    <div class="btnrow" style="justify-content:flex-end">
+      <button type="button" class="btn" data-next="doc">다음 단계: 산출방법서 →</button>
+    </div>
+  </div><!-- /viewProfit -->
+
+  <div id="viewDoc" role="tabpanel" aria-labelledby="tabDoc" hidden>
+    <div class="doc-layout">
+      <section class="panel doc-controls" aria-label="산출방법서 조건">
+        <h2>문서 정보</h2>
+        <div class="field"><label for="docCompany">보험회사명</label>
+          <input type="text" id="docCompany" placeholder="비우면 ○○생명보험주식회사로 표시" maxlength="40"></div>
+        <div class="field"><label for="docDate">시행일</label>
+          <input type="date" id="docDate"></div>
+        <h2 style="margin-top:18px">산출 조건</h2>
+        <div class="field"><label for="docProduct">상품</label>
+          <select id="docProduct">
+            <option value="endow">양로보험</option>
+            <option value="term">정기보험</option>
+            <option value="whole">종신보험</option>
+          </select></div>
+        <div class="field"><label for="docName">상품명 (문서 제목)</label>
+          <input type="text" id="docName" placeholder="비우면 상품 종류로 표시" maxlength="60"></div>
+        <div class="field"><label for="docRate">예정이율 i</label>
+          <div class="unit"><input type="number" id="docRate" step="0.1" min="-5" max="30"> %</div></div>
+        <div class="field"><label for="docAge">가입연령 x</label>
+          <div class="unit"><input type="number" id="docAge" min="0" max="130"> 세</div></div>
+        <div class="field"><label for="docTerm">보험기간 n</label>
+          <div class="unit"><input type="number" id="docTerm" min="1" max="130"> 년</div></div>
+        <div class="field"><label for="docPay">납입기간 m</label>
+          <div class="unit"><input type="number" id="docPay" min="1" max="130"> 년</div></div>
+        <div class="field"><label for="docFreq">납입주기 m′</label>
+          <select id="docFreq">
+            <option value="1">연납 (연 1회)</option>
+            <option value="12">월납 (연 12회)</option>
+          </select></div>
+        <div class="field"><label for="docSA">보험가입금액</label>
+          <div class="unit"><input type="number" id="docSA" step="10000000" min="0"> 원</div></div>
+        <p class="help">앞 단계에서 확정한 조건으로 문서가 만들어집니다.</p>
+        <h2 style="margin-top:18px">현재 조건 요약</h2>
+        <dl class="kv" id="docSummary"></dl>
+        <div class="btnrow">
+          <button type="button" class="btn" id="docCopy">문서 복사</button>
+          <button type="button" class="btn ghost" id="docDlTxt">텍스트 내려받기</button>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="btn ghost" id="docDlPy">파이썬 코드</button>
+          <button type="button" class="btn ghost" id="docDlVba">엑셀 VBA 코드</button>
+        </div>
+        <p class="help">인쇄하면 이 문서만 A4로 나옵니다.</p>
+        <p class="msg" id="docMsg" role="status"></p>
+      </section>
+
+      <section class="panel paper" aria-label="산출방법서 문서">
+        <p class="cf-msg" id="docErr" role="alert"></p>
+        <div id="docBody"></div>
+      </section>
+    </div>
+  </div><!-- /viewDoc -->
+
+  <footer>
+    <p>기본 사망률 출처: 국가데이터처(옛 통계청) 「2025년 생명표」 완전생명표(0~100세, q<sub>100</sub>=1로 닫음).</p>
+    <p>국민생명표는 전 국민 사망률이라 실제 상품 산출의 예정위험률이 아닙니다.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+var NATIONAL2025 = {"m":[[0,0.00205],[1,0.00025],[2,0.00015],[3,9e-05],[4,6e-05],[5,7e-05],[6,9e-05],[7,0.0001],[8,0.0001],[9,9e-05],[10,8e-05],[11,8e-05],[12,0.0001],[13,0.00013],[14,0.00016],[15,0.00019],[16,0.00023],[17,0.00026],[18,0.00028],[19,0.00029],[20,0.00031],[21,0.00034],[22,0.00037],[23,0.00041],[24,0.00044],[25,0.00047],[26,0.00051],[27,0.00054],[28,0.00057],[29,0.00061],[30,0.00066],[31,0.00068],[32,0.0007],[33,0.00072],[34,0.00076],[35,0.00083],[36,0.00092],[37,0.00101],[38,0.0011],[39,0.00118],[40,0.00126],[41,0.00133],[42,0.0014],[43,0.00149],[44,0.00162],[45,0.00175],[46,0.00189],[47,0.00205],[48,0.00224],[49,0.00243],[50,0.00265],[51,0.0029],[52,0.00317],[53,0.00345],[54,0.00374],[55,0.00407],[56,0.00446],[57,0.00491],[58,0.00537],[59,0.00582],[60,0.00626],[61,0.00675],[62,0.00737],[63,0.00809],[64,0.00877],[65,0.00944],[66,0.01012],[67,0.01097],[68,0.01207],[69,0.01342],[70,0.01496],[71,0.0166],[72,0.01846],[73,0.0205],[74,0.02265],[75,0.02533],[76,0.02827],[77,0.03153],[78,0.03525],[79,0.03976],[80,0.04565],[81,0.05277],[82,0.06088],[83,0.06974],[84,0.07899],[85,0.08965],[86,0.10135],[87,0.11414],[88,0.12805],[89,0.1431],[90,0.1593],[91,0.17665],[92,0.19514],[93,0.21474],[94,0.23539],[95,0.25704],[96,0.2796],[97,0.30296],[98,0.32701],[99,0.35162],[100,1.0]],"f":[[0,0.00201],[1,0.00013],[2,9e-05],[3,6e-05],[4,6e-05],[5,7e-05],[6,8e-05],[7,7e-05],[8,6e-05],[9,5e-05],[10,5e-05],[11,6e-05],[12,7e-05],[13,0.0001],[14,0.00015],[15,0.00019],[16,0.00022],[17,0.00024],[18,0.00023],[19,0.00024],[20,0.00025],[21,0.00026],[22,0.00026],[23,0.00025],[24,0.00026],[25,0.00028],[26,0.00032],[27,0.00035],[28,0.00037],[29,0.00038],[30,0.00037],[31,0.00036],[32,0.00038],[33,0.00042],[34,0.00046],[35,0.0005],[36,0.00052],[37,0.00054],[38,0.00058],[39,0.00063],[40,0.00069],[41,0.00075],[42,0.0008],[43,0.00084],[44,0.00089],[45,0.00093],[46,0.001],[47,0.00107],[48,0.00114],[49,0.00121],[50,0.00131],[51,0.00142],[52,0.00152],[53,0.00159],[54,0.00164],[55,0.0017],[56,0.00181],[57,0.00194],[58,0.00207],[59,0.00218],[60,0.00228],[61,0.00241],[62,0.00258],[63,0.00282],[64,0.0031],[65,0.00343],[66,0.00373],[67,0.00409],[68,0.00454],[69,0.00507],[70,0.00571],[71,0.00646],[72,0.00734],[73,0.00841],[74,0.00968],[75,0.01124],[76,0.01289],[77,0.01475],[78,0.017],[79,0.02001],[80,0.02408],[81,0.02912],[82,0.03472],[83,0.04079],[84,0.04766],[85,0.0559],[86,0.06523],[87,0.0757],[88,0.0874],[89,0.10036],[90,0.11464],[91,0.13025],[92,0.14721],[93,0.16549],[94,0.18505],[95,0.20583],[96,0.22773],[97,0.25062],[98,0.27435],[99,0.29874],[100,1.0]]};
+var state = { sex:"m", custom:null, view:"gisupyo", pfColGroup:"flow", gtColGroup:"comm1" };
+var $ = function(id){ return document.getElementById(id); };
+/* 설명 문단을 줄 바꿔 표시한다: 배열의 각 항목이 한 문단이다 */
+function setParas(el, parts){
+  if (!el) return;
+  var list = Array.isArray(parts) ? parts : [parts];
+  el.innerHTML = "";
+  list.forEach(function(part){
+    if (part === null || part === undefined || part === "") return;
+    var span = document.createElement("span");
+    span.className = "para";
+    span.textContent = part;
+    el.appendChild(span);
+  });
+}
+
+function basePairs(){
+  if (state.custom) return state.custom;
+  return NATIONAL2025[state.sex];
+}
+function srcLabel(){
+  if (state.custom) return "직접 입력한 표 (" + state.custom[0][0] + "~" + state.custom[state.custom.length-1][0] + "세)";
+  return "2025년 국민생명표 · " + (state.sex==="m"?"남자":"여자") + " 사망률";
+}
+
+function buildTable(){
+  var pairs = basePairs();
+  var i = parseFloat($("rate").value)/100;
+  if (!isFinite(i)) i = 0;
+  var mult = parseFloat($("mult").value)/100;
+  if (!isFinite(mult) || mult < 0) mult = 1;
+  var radix = 100000;
+  var v = 1/(1+i);
+  var rows = [], l = radix;
+  for (var k=0;k<pairs.length;k++){
+    var age = pairs[k][0];
+    var q = pairs[k][1]>=1 ? 1 : Math.min(1, pairs[k][1]*mult); // 표 끝의 q=1은 배율과 무관하게 1
+    var d = l*q;
+    rows.push({x:age, q:q, l:l, d:d,
+      D:Math.pow(v,age)*l, C:Math.pow(v,age+1)*d});
+    l = l - d;
+  }
+  var last = rows[rows.length-1];
+  var truncated = last.q < 1;
+  if (!truncated){
+    rows.push({x:last.x+1, q:null, l:0, d:0, D:0, C:0});
+  }
+  var N=0,M=0;
+  for (var j=rows.length-1;j>=0;j--){
+    N += rows[j].D; rows[j].N = N;
+    M += rows[j].C; rows[j].M = M;
+  }
+  return {rows:rows, i:i, mult:mult, radix:radix, truncated:truncated,
+          firstAge:rows[0].x, lastAge:last.x};
+}
+function rowAt(t, age){
+  for (var k=0;k<t.rows.length;k++) if (t.rows[k].x===age) return t.rows[k];
+  return null;
+}
+function fmt(x, dec){
+  if (x===null || x===undefined || !isFinite(x)) return "—";
+  if (x!==0 && Math.abs(x) < 0.0001) return x.toExponential(3);
+  return x.toLocaleString("ko-KR",{minimumFractionDigits:dec,maximumFractionDigits:dec});
+}
+function fmtQ(q){
+  if (q===null) return "—";
+  if (q===1) return "1";
+  return q.toFixed(6).replace(/0+$/,"").replace(/\.$/,"");
+}
+
+function renderChart(t){
+  var W=520,H=250,padL=38,padR=10,padT=12,padB=28;
+  var rows=t.rows, x0=t.firstAge, x1=rows[rows.length-1].x;
+  function X(a){ return padL + (a-x0)/Math.max(1,(x1-x0))*(W-padL-padR); }
+  function Yl(f){ return padT + (1-f)*(H-padT-padB); }
+  var qmin=-5.5, qmax=0;
+  function Yq(q){ var lg=Math.max(qmin,Math.min(qmax,Math.log10(Math.max(q,1e-9))));
+    return padT + (qmax-lg)/(qmax-qmin)*(H-padT-padB); }
+  var lp="", qp="";
+  rows.forEach(function(r){
+    lp += (lp?"L":"M")+X(r.x).toFixed(1)+" "+Yl(r.l/t.radix).toFixed(1)+" ";
+    if (r.q!==null && r.q>0) qp += (qp?"L":"M")+X(r.x).toFixed(1)+" "+Yq(r.q).toFixed(1)+" ";
+  });
+  var grid="";
+  [0,25,50,75,100].forEach(function(p){
+    var y=Yl(p/100);
+    grid += '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+(padL-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+p+'</text>';
+  });
+  var xticks="";
+  for (var a=Math.ceil(x0/20)*20;a<=x1;a+=20){
+    xticks += '<text x="'+X(a)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+a+'세</text>';
+  }
+  $("chart").innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="연령별 생존자 비율과 사망률 곡선">'+
+    grid+xticks+
+    '<path d="'+lp+'L'+X(x1)+' '+Yl(0)+' L'+X(x0)+' '+Yl(0)+' Z" fill="var(--teal)" opacity="0.13"/>'+
+    '<path d="'+lp+'" fill="none" stroke="var(--teal)" stroke-width="2.2"/>'+
+    '<path d="'+qp+'" fill="none" stroke="var(--red)" stroke-width="1.8"/>'+
+    '</svg>';
+}
+
+/* ---------- 현금흐름 ---------- */
+function freqName(f){ return f===12 ? "월납" : "연납"; }
+function premLabel(p){ return freqName(p.freq)+" 영업보험료"; }
+function premDesc(cf){
+  var p=cf.p;
+  return premLabel(p)+" "+fmt(cf.grossP,0)+"원"+
+    (p.freq===12 ? " (연환산 "+fmt(cf.grossP*12,0)+"원)" : "");
+}
+function cfParams(t){
+  var product = $("cfProduct").value;
+  var x = parseInt($("cfAge").value,10);
+  var n = parseInt($("cfTerm").value,10);
+  var m = parseInt($("cfPay").value,10);
+  var freq = parseInt($("cfFreq").value,10)===12 ? 12 : 1;
+  var SA = parseFloat($("cfSA").value);
+  function rate(id){ return parseFloat($(id).value)/100; }
+  var a1=rate("cfA1"), a2=rate("cfA2"), a3=rate("cfA3");
+  var b1=rate("cfB1"), b2=rate("cfB2"), bPost=rate("cfBPost"), gamma=rate("cfGamma");
+  // 해약공제기간은 납입기간이 7년 이상이면 7년, 7년 미만이면 납입기간으로 자동 설정
+  var amort = (isFinite(m) && m>=1) ? Math.min(7,m) : 7;
+  if (isFinite(m) && m>=1) $("cfAmort").value = amort;
+  if (product==="whole") n = (t.truncated ? t.lastAge : t.lastAge+1) - x;
+  return {product:product,x:x,n:n,m:m,freq:freq,SA:SA,a1:a1,a2:a2,a3:a3,
+          b1:b1,b2:b2,bPost:bPost,gamma:gamma,amort:amort};
+}
+/* 가입금액 10만원당 금액을 원 단위로 반올림한 뒤 (가입금액÷10만원)을 곱한다 */
+function roundPer100k(amount, SA){
+  var mul = SA/100000;
+  if (!(mul>0) || !isFinite(amount)) return amount;
+  return Math.round(Math.round(amount/mul)*mul);
+}
+function computeCashflow(t){
+  var p = cfParams(t);
+  var rx = rowAt(t,p.x);
+  if (!rx || rx.l<=0) return {error:"가입연령 "+p.x+"세는 이 표의 범위("+t.firstAge+"~"+t.lastAge+"세) 밖에 있거나 생존자가 0입니다."};
+  if (!isFinite(p.n) || p.n<1) return {error:"보험기간을 1년 이상으로 넣어 주세요."};
+  if (!isFinite(p.m) || p.m<1) return {error:"납입기간을 1년 이상으로 넣어 주세요."};
+  if (p.m>p.n) return {error:"납입기간("+p.m+"년)이 보험기간("+p.n+"년)보다 길 수 없습니다."};
+  if (!isFinite(p.SA) || p.SA<=0) return {error:"보험가입금액을 0보다 크게 넣어 주세요."};
+  var expRates=[p.a1,p.a2,p.a3,p.b1,p.b2,p.bPost,p.gamma];
+  if (expRates.some(function(r){return !isFinite(r)||r<0;}) ||
+      p.b2+p.gamma>=1)
+    return {error:"사업비 가정을 확인해 주세요. 계약관리비용 β2와 수금비 γ의 합은 영업보험료의 100% 미만이어야 합니다."};
+  var rxn = rowAt(t,p.x+p.n), rxm = rowAt(t,p.x+p.m);
+  if (!rxn || !rxm) return {error:"가입연령+보험기간("+(p.x+p.n)+"세)이 표 범위("+t.firstAge+"~"+t.lastAge+"세)를 벗어납니다. 기간을 줄여 주세요."};
+  var v = 1/(1+t.i);
+  // 기준연납순보험료: 보험기간이 20년 이상(종신 포함)이면 20년납, 20년 미만이면 보험기간과 같은 기간의
+  // 연납 순보험료 (연말 사망보험금 기준, 표 끝을 넘으면 표 끝까지)
+  var benefitPVAnnual;
+  if (p.product==="whole") benefitPVAnnual = p.SA * rx.M/rx.D;
+  else if (p.product==="endow") benefitPVAnnual = p.SA * (rx.M-rxn.M+rxn.D)/rx.D;
+  else benefitPVAnnual = p.SA * (rx.M-rxn.M)/rx.D;
+  var endAge = t.rows[t.rows.length-1].x;
+  var stdYears = Math.min(p.n, 20);
+  var rx20 = rowAt(t, Math.min(p.x+stdYears, endAge));
+  var ann20 = rx20 ? (rx.N-rx20.N)/rx.D : (rx.N-rxm.N)/rx.D;
+  var stdP = ann20>0 ? benefitPVAnnual/ann20 : 0;
+  // 종신·절단 표에서는 보험기간 말 이후의 급부 현가를 말단 적립액으로 이어받는다
+  var terminalReserve = (p.product==="whole" && t.truncated && rxn.D>0)
+    ? p.SA*rxn.M/rxn.D : 0;
+  /* 납입주기별 산출: 연납은 연 단위, 월납은 월 단위 스텝으로
+     보험료는 스텝 초, 사망보험금은 스텝 말 지급으로 본다.
+     월 사망률은 1-(1-qx)^(1/12)로 바꿔 생존확률을 굴린다.
+     계약체결비용 α2는 연환산 영업보험료(월납이면 월납×12) 대비,
+     β1·β′는 연율을 스텝당 1/freq씩, β2·γ는 매회 영업보험료 대비로 적용한다. */
+  function priceFor(freq){
+    var N=p.n*freq, M=p.m*freq, dt=1/freq;
+    var surv=[1], qStep=[], disc=[];
+    for (var j=0;j<N;j++){
+      var age=p.x+Math.floor(j/freq), row=rowAt(t,age);
+      var qAnn=row&&row.q!==null?row.q:1;
+      var qs=freq===1?qAnn:1-Math.pow(1-qAnn,dt);
+      qStep.push(qs);
+      surv.push(surv[j]*(1-qs));
+    }
+    for (var d=0;d<=N;d++) disc.push(Math.pow(v,d*dt));
+    var benefitSuffix=new Array(N+1).fill(0), annSuffix=new Array(N+1).fill(0);
+    benefitSuffix[N]=disc[N]*surv[N]*(p.product==="endow"?p.SA:terminalReserve);
+    for (var k=N-1;k>=0;k--){
+      benefitSuffix[k]=benefitSuffix[k+1]+disc[k+1]*surv[k]*qStep[k]*p.SA;
+      annSuffix[k]=annSuffix[k+1]+(k<M?disc[k]*surv[k]:0);
+    }
+    var benefitPV=benefitSuffix[0];
+    var annPay=annSuffix[0];                       // 납입연금현가 (1회 1원 기준)
+    var annTerm=0;
+    for (var a2=0;a2<N;a2++) annTerm+=disc[a2]*surv[a2];
+    var netP=annPay>0?benefitPV/annPay:0;
+    var grossDen=annPay*(1-p.b2-p.gamma)-p.a2*freq;
+    if (!(grossDen>0)) return {error:true};
+    var grossPFull=(benefitPV+p.a1*p.SA+p.a3*stdP
+      +(p.b1*p.SA/freq)*annPay+(p.bPost*p.SA/freq)*(annTerm-annPay))/grossDen;
+    // 영업보험료 식에는 순보험료·기준연납순보험료의 반올림 전 값을 넣고,
+    // 가입금액 10만원당으로 원 단위 반올림한 뒤 (가입금액÷10만원)을 곱한다
+    var grossP=roundPer100k(grossPFull,p.SA);
+    var netPRound=roundPer100k(netP,p.SA);
+    var acqCost=p.a1*p.SA+p.a2*freq*grossP+p.a3*stdP;
+    var mgmtPV=(p.b1*p.SA/freq+p.b2*grossP)*annPay
+      +(p.bPost*p.SA/freq)*(annTerm-annPay);
+    var collPV=p.gamma*grossP*annPay;
+    return {freq:freq,N:N,M:M,dt:dt,surv:surv,qStep:qStep,disc:disc,
+      benefitSuffix:benefitSuffix,annSuffix:annSuffix,benefitPV:benefitPV,
+      annPay:annPay,annTerm:annTerm,netP:netP,netPRound:netPRound,grossP:grossP,grossPFull:grossPFull,
+      acqCost:acqCost,mgmtPV:mgmtPV,collPV:collPV,
+      expensePV:acqCost+mgmtPV+collPV};
+  }
+  var annual=priceFor(1), monthly=priceFor(12);
+  var sel=p.freq===12?monthly:annual;
+  if (sel.error)
+    return {error:"사업비율이 너무 커서 영업보험료를 산출할 수 없습니다. 계약체결비용 α2, 계약관리비용 β2, 수금비 γ를 줄여 주세요."};
+  var freq=p.freq, N=sel.N, M=sel.M;
+  var rows=[];
+  for (var k2=0;k2<=N;k2++){
+    var time=k2/freq, survK=sel.surv[k2];
+    var premium=k2<M?sel.grossP*survK:0;           // 스텝 초, 기대값
+    var death=k2>0?p.SA*sel.surv[k2-1]*sel.qStep[k2-1]:0; // 직전 스텝 사망, 스텝 말 지급
+    var maturity=(k2===N&&p.product==="endow")?p.SA*survK:0;
+    var expense=(k2===0?sel.acqCost:0)
+      +(k2<N?(k2<M?(p.b1*p.SA/freq+p.b2*sel.grossP)*survK
+                   :p.bPost*p.SA/freq*survK):0)
+      +(k2<M?p.gamma*sel.grossP*survK:0);
+    var netCF=premium-death-maturity-expense;
+    // 계약자적립액: 순보험료식 전향식 (생존 계약 1건당, 그 시점 보험료 납입 전)
+    var reserve;
+    if (k2===N) reserve=p.product==="endow"?p.SA:terminalReserve;
+    else if (survK>0)
+      reserve=(sel.benefitSuffix[k2]-sel.netP*sel.annSuffix[k2])/(sel.disc[k2]*survK);
+    else reserve=0;
+    if (reserve<0&&reserve>-1) reserve=0;
+    var charge=p.amort>0?sel.acqCost*Math.max(0,1-time/p.amort):0;
+    var surrender=Math.max(0,reserve-charge);
+    var paid=sel.grossP*Math.min(k2,M);
+    rows.push({t:k2,time:time,age:p.x+time,surv:survK,premium:premium,
+      benefit:death+maturity,expense:expense,netCF:netCF,
+      pv:netCF*sel.disc[k2],reserve:reserve,charge:charge,surrender:surrender,
+      refundRate:paid>0?surrender/paid:null});
+  }
+  return {p:p,rows:rows,benefitPV:sel.benefitPV,benefitPVAnnual:benefitPVAnnual,
+    expensePV:sel.expensePV,acqCost:sel.acqCost,mgmtPV:sel.mgmtPV,
+    collPV:sel.collPV,stdP:stdP,stdPRound:roundPer100k(stdP,p.SA),stdYears:stdYears,ann20:ann20,
+    netP:sel.netP,netPRound:sel.netPRound,grossP:sel.grossP,grossPFull:sel.grossPFull,annPay:sel.annPay,annTerm:sel.annTerm,
+    netPAnnual:annual.error?null:annual.netPRound,
+    grossPAnnual:annual.error?null:annual.grossP,
+    netPMonthly:monthly.error?null:monthly.netPRound,
+    grossPMonthly:monthly.error?null:monthly.grossP};
+}
+function manwon(x){ return fmt(x/10000, window.innerWidth>820 ? 1 : 0); }
+/* 맨 아래 기수표: 가입연령을 첫 줄로 두고 l_x=100,000으로 환산한 기수(q·D·C·N·M)와
+   계약자적립액·해약환급금을 경과연수별로 보여준다.
+   금액(순보험료·영업보험료·기준연납순보험료·계약자적립액·해약환급금)은 입력 가입금액과
+   무관하게 모두 가입금액 10만원당으로 환산한다. 사업비가 모두 가입금액·보험료 비례라
+   환산은 정확히 비례한다. 보험료는 고른 납입주기의 순·영업보험료와 기준연납순보험료
+   세 가지만 맨 위 한 줄에 적는다.
+   l_x = 100,000, D_{x+t} = v^t·l_{x+t}, C_{x+t} = v^{t+1}·d_{x+t}이며
+   N·M은 그 나이 이후 표 끝까지의 합이다. */
+var GT_UNIT_SA = 100000;
+function gtUnitScale(cf){ return GT_UNIT_SA/cf.p.SA; }
+function contractCommRows(t, cf){
+  var p = cf.p, rx = rowAt(t,p.x), v = 1/(1+t.i);
+  var lScale = 100000/rx.l;
+  var commScale = 100000/(Math.pow(v,p.x)*rx.l);
+  var unit = gtUnitScale(cf);
+  var out = [];
+  for (var yr=0; yr<=p.n; yr++){
+    var g = rowAt(t,p.x+yr), stepRow = cf.rows[yr*p.freq];
+    out.push({t:yr, age:p.x+yr, q:g?g.q:null,
+      l:g?g.l*lScale:0, D:g?g.D*commScale:0, C:g?g.C*commScale:0,
+      N:g?g.N*commScale:0, M:g?g.M*commScale:0,
+      netP:yr===0?cf.netPRound*unit:null,
+      grossP:yr===0?cf.grossP*unit:null,
+      stdP:yr===0?cf.stdPRound*unit:null,
+      reserve:stepRow?stepRow.reserve*unit:0,
+      surrender:stepRow?stepRow.surrender*unit:0});
+  }
+  return out;
+}
+var GT_COLS = [
+  {k:"t", h:"경과연수 t", g:"all"}, {k:"age", h:"나이 x+t", g:"all"},
+  {k:"q", h:"q<sub>x+t</sub>", g:"comm1"}, {k:"l", h:"l<sub>x+t</sub>", g:"comm1"},
+  {k:"D", h:"D<sub>x+t</sub>", g:"comm1"}, {k:"C", h:"C<sub>x+t</sub>", g:"comm2"},
+  {k:"N", h:"N<sub>x+t</sub>", g:"comm2"}, {k:"M", h:"M<sub>x+t</sub>", g:"comm2"},
+  {k:"reserve", h:"계약자적립액(원)", g:"result"}, {k:"surrender", h:"해약환급금(원)", g:"result"}
+];
+function renderContractGisupyo(t, cf){
+  var tbl = $("gtTbl"), meta = $("gtMeta"), note = $("gtNote");
+  if (!tbl) return;
+  if (!cf || cf.error){ tbl.innerHTML=""; meta.textContent=""; note.textContent="";
+    $("gtPremLine").innerHTML=""; return; }
+  var p = cf.p;
+  var prodName = {endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  meta.textContent = "· "+prodName+" · 가입연령 "+p.x+"세부터 · l"+p.x+"=100,000 · 보험기간 "+p.n+"년 · 납입기간 "+p.m+
+    "년 · "+freqName(p.freq)+" · 가입금액 10만원당";
+  var unit = gtUnitScale(cf), fw = freqName(p.freq);
+  function premItem(label, val){
+    return "<span>"+label+" <b>"+fmt(val*unit,0)+"원</b></span>";
+  }
+  $("gtPremLine").innerHTML =
+    premItem(fw+" 순보험료", cf.netPRound)+
+    premItem(fw+" 영업보험료", cf.grossP)+
+    premItem("기준연납순보험료", cf.stdPRound);
+  var wide = window.innerWidth > 820;
+  var cols = GT_COLS.filter(function(c){ return wide || c.g==="all" || c.g===state.gtColGroup; });
+  var html = "<thead><tr>"+cols.map(function(c){return "<th>"+c.h+"</th>";}).join("")+"</tr></thead><tbody>";
+  contractCommRows(t, cf).forEach(function(r){
+    html += "<tr"+((r.t===0||r.t===p.n)?' class="hl"':"")+">"+cols.map(function(c){
+      if (c.k==="t" || c.k==="age") return "<td>"+r[c.k]+"</td>";
+      if (c.k==="q") return "<td>"+fmtQ(r.q)+"</td>";
+      if (c.g==="result") return "<td>"+(r[c.k]===null?"—":fmt(r[c.k],0))+"</td>";
+      return "<td>"+fmt(r[c.k],1)+"</td>";
+    }).join("")+"</tr>";
+  });
+  tbl.innerHTML = html+"</tbody>";
+  setParas(note, ["계약자적립액·해약환급금은 각 경과연수 시점(보험료 납입 전), 생존 계약 1건당 값입니다.",
+    "보험료는 가입금액 10만원당으로 원 단위 반올림한 값이며, 입력한 가입금액의 보험료는 여기에 (가입금액÷10만원)을 곱한 값입니다.",
+    p.freq===12 ? "월납 보험료는 월 단위로 직접 계산하므로 위 기수(D·N·M)만으로는 재현되지 않습니다. 산식은 7단계 산출방법서에 있습니다." : null]);
+}
+function renderCashflow(t){
+  var msg = $("cfMsg"), cf = computeCashflow(t);
+  $("cfTerm").disabled = $("cfProduct").value==="whole";
+  if (cf.error){
+    msg.textContent = cf.error; msg.className = "cf-msg on";
+    $("cfSummary").innerHTML=""; $("cfChart").innerHTML="";
+    $("cfNote").textContent="";
+    renderContractGisupyo(t, cf);
+    return;
+  }
+  msg.className = "cf-msg"; msg.textContent = "";
+  var p = cf.p, rows = cf.rows;
+  var prodName = {endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  function premVal(val){ return val===null?"—":fmt(val,0)+"원"; }
+  var monthly = p.freq===12, freqWord = freqName(p.freq);
+  var netSel = monthly ? cf.netPMonthly : cf.netPAnnual;
+  var grossSel = monthly ? cf.grossPMonthly : cf.grossPAnnual;
+  var items = [
+    [freqWord+" 순보험료", monthly ? "P⁽¹²⁾ (사업비 제외)" : "P (사업비 제외)", premVal(netSel),
+      netSel===null || !grossSel ? "" : "영업보험료 대비 "+fmt(netSel/grossSel*100,1)+"%"],
+    [freqWord+" 영업보험료", monthly ? "G⁽¹²⁾ (사업비 포함)" : "G (사업비 포함)", premVal(grossSel),
+      grossSel===null ? "산출 불가" : monthly
+        ? "납입총액 "+fmt(grossSel*12*p.m,0)+"원 ("+(12*p.m)+"회)"
+        : "납입총액 "+fmt(grossSel*p.m,0)+"원 ("+p.m+"년)"],
+    ["기준연납순보험료", cf.stdYears+"년납 연납 순보험료", fmt(cf.stdPRound,0)+"원", "α3 적용 기준 · 보험기간 20년 이상은 20년납"]
+  ];
+  $("cfSummary").innerHTML = items.map(function(it){
+    return '<div class="res"><div class="name">'+it[0]+'</div><div class="sym">'+it[1]+
+      '</div><div class="val">'+it[2]+'</div><div class="note">'+it[3]+'</div></div>';
+  }).join("");
+  var notes = [];
+  if (t.truncated && p.product==="whole") notes.push("이 표는 "+t.lastAge+"세에서 끊겨(절단) 종신 값은 그 이후를 빼고 산출한 값입니다.");
+  setParas($("cfNote"), notes);
+  // 차트: 적립액·해약환급금 (만원)
+  var W=520,H=250,padL=44,padR=10,padT=12,padB=28;
+  var maxY = 0;
+  rows.forEach(function(r){ maxY=Math.max(maxY,r.reserve,r.surrender); });
+  maxY = maxY/10000*1.08 || 1;
+  function X(k){ return padL + k/Math.max(1,p.n)*(W-padL-padR); } // k는 경과연수
+  function Y(val){ return padT + (1-(val/10000)/maxY)*(H-padT-padB); }
+  var lp="", sp="";
+  rows.forEach(function(r){
+    lp += (lp?"L":"M")+X(r.time).toFixed(1)+" "+Y(r.reserve).toFixed(1)+" ";
+    sp += (sp?"L":"M")+X(r.time).toFixed(1)+" "+Y(r.surrender).toFixed(1)+" ";
+  });
+  var grid="";
+  [0,0.25,0.5,0.75,1].forEach(function(f){
+    var y=padT+(1-f)*(H-padT-padB);
+    grid += '<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+(padL-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+
+      fmt(maxY*f,0)+'</text>';
+  });
+  var xticks="", step = p.n>40?20:(p.n>16?10:5);
+  for (var a=0;a<=p.n;a+=step){
+    xticks += '<text x="'+X(a)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+a+'년</text>';
+  }
+  $("cfChart").innerHTML =
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="경과연수별 계약자적립액과 해약환급금 곡선 (단위 만원)">'+
+    grid+xticks+
+    '<path d="'+lp+'" fill="none" stroke="var(--teal)" stroke-width="2.2"/>'+
+    '<path d="'+sp+'" fill="none" stroke="var(--red)" stroke-width="1.8"/>'+
+    '<text x="'+(W-padR)+'" y="'+(padT+2)+'" text-anchor="end" font-size="10" fill="var(--muted)">만원</text>'+
+    '</svg>';
+  renderContractGisupyo(t, cf);
+}
+
+/* ---------- 수익성 ---------- */
+function pfAssumptions(over){
+  var a = {
+    lapse1: parseFloat($("pfLapse1").value)/100,
+    lapse2: parseFloat($("pfLapse2").value)/100,
+    mort: parseFloat($("pfMort").value)/100,
+    exp: parseFloat($("pfExp").value)/100,
+    curveKind: $("pfCurveKind").value,
+    curveShift: parseFloat($("pfCurveShift").value)/100,
+    ra: parseFloat($("pfRA").value)/100,
+    expInfl: 0,
+    catAdd: 0
+  };
+  if (over) for (var k in over) a[k] = over[k];
+  return a;
+}
+function curveKindName(kind){
+  return {va:"변동성조정(VA) 곡선",lp:"유동성프리미엄(LP) 곡선",base:"기본 무위험 곡선"}[kind]||kind;
+}
+function evalDF(a, k){
+  if (k<=0) return 1;
+  return Math.pow(1+curveSpot(a.curveKind,k)+(a.curveShift||0), -k);
+}
+function curveDesc(a){
+  var d = state.curve.label+" · 산출시점 "+state.curve.date+" · "+curveKindName(a.curveKind)+
+    " (Spot 1년 "+fmt((curveSpot(a.curveKind,1)+(a.curveShift||0))*100,2)+"% · 10년 "+
+    fmt((curveSpot(a.curveKind,10)+(a.curveShift||0))*100,2)+"% · 20년 "+
+    fmt((curveSpot(a.curveKind,20)+(a.curveShift||0))*100,2)+"%)";
+  if (a.curveShift) d += " · 평행이동 "+(a.curveShift>0?"+":"")+fmt(a.curveShift*100,2)+"%p";
+  return d;
+}
+function computeProfit(t, over, extras, raOverride, tvogOverride){
+  var cf = computeCashflow(t);
+  if (cf.error) return {error:"계약 조건을 먼저 확인해 주세요. " + cf.error};
+  var a = pfAssumptions(over), p = cf.p;
+  if (!isFinite(a.lapse1)||a.lapse1<0||a.lapse1>0.95||!isFinite(a.lapse2)||a.lapse2<0||a.lapse2>0.95)
+    return {error:"해지율은 0~95% 사이로 넣어 주세요."};
+  if (!isFinite(a.mort)||a.mort<0||!isFinite(a.exp)||a.exp<0)
+    return {error:"실제 사망률·사업비 배율을 0% 이상으로 넣어 주세요."};
+  if (!isFinite(a.curveShift)||a.curveShift<-0.05||a.curveShift>0.10||!isFinite(a.ra)||a.ra<0)
+    return {error:"곡선 평행이동(−5~10%p)과 RA율을 확인해 주세요."};
+  /* 연납이면 연 단위, 월납이면 월 단위 스텝으로 현금흐름을 만든다.
+     연 해지율·연 사망률은 1-(1-연율)^(1/freq)로 스텝율로 바꾼다. */
+  var freq=p.freq, dt=1/freq, n=p.n, steps=n*freq, paySteps=p.m*freq, dfs=[];
+  for (var dk=0;dk<=steps;dk++){
+    var yrDk=dk*dt;
+    if (dk>0 && 1+curveSpot(a.curveKind,yrDk)+a.curveShift<=0)
+      return {error:"평행이동한 곡선 금리가 −100% 이하가 되는 만기가 있습니다. 평행이동을 줄여 주세요."};
+    dfs.push(evalDF(a,yrDk));
+  }
+  var inforce=[1], premiumAt=[], expenseAt=[], benefitAt=[], deathAt=[], surrAt=[], matAt=[];
+  var profitSig=[], cu=[];
+  for (var t0=0;t0<=steps;t0++){ premiumAt.push(0); expenseAt.push(0); benefitAt.push(0);
+    deathAt.push(0); surrAt.push(0); matAt.push(0); }
+  var prob = 1;
+  for (var j=0;j<steps;j++){
+    var yr=Math.floor(j/freq), time=j*dt;
+    var row = rowAt(t,p.x+yr);
+    var qBase = row&&row.q!==null?row.q:1;
+    var qAnn = qBase>=1 ? 1 : Math.min(1,qBase*a.mort + (yr===0?(a.catAdd||0):0)); // 표 끝은 전원 사망
+    var qAct = freq===1?qAnn:1-Math.pow(1-qAnn,dt);
+    var wAnn = yr===0 ? a.lapse1 : a.lapse2;
+    var w = freq===1?wAnn:1-Math.pow(1-wAnn,dt);
+    var premium = j<paySteps ? cf.grossP*prob : 0;
+    var expense = ((j===0?cf.acqCost:0) +
+      (j<paySteps ? (p.b1*p.SA/freq+(p.b2+p.gamma)*cf.grossP)*prob
+                  : p.bPost*p.SA/freq*prob)) * a.exp *
+      Math.pow(1+(a.expInfl||0), time);
+    var death = p.SA*prob*qAct;
+    var lapseProb = prob*(1-qAct)*w;
+    var surr = cf.rows[j+1].surrender*lapseProb;
+    var probNext = prob*(1-qAct)*(1-w);
+    var maturity = (j===steps-1 && p.product==="endow") ? p.SA*probNext : 0;
+    premiumAt[j] += premium; expenseAt[j] += expense;
+    deathAt[j+1] += death; surrAt[j+1] += surr; matAt[j+1] += maturity;
+    benefitAt[j+1] += death+surr+maturity;
+    var vBeg = cf.rows[j].reserve;
+    var vEnd = j+1<steps ? cf.rows[j+1].reserve : 0;
+    profitSig.push((prob*vBeg + premium - expense)*(dfs[j]/dfs[j+1])
+      - death - surr - maturity - probNext*vEnd);
+    cu.push(prob);
+    inforce.push(probNext);
+    prob = probNext;
+  }
+  var pvPrem=0,pvBen=0,pvExp=0,rows=[],cumPV=0;
+  for (var k=0;k<=steps;k++){
+    var discF = dfs[k];
+    pvPrem += premiumAt[k]*discF; pvBen += benefitAt[k]*discF; pvExp += expenseAt[k]*discF;
+    var netCF = premiumAt[k]-expenseAt[k]-benefitAt[k];
+    cumPV += netCF*discF;
+    rows.push({t:k, time:k*dt, age:p.x+k*dt, inforce:inforce[k], premium:premiumAt[k],
+      benefit:benefitAt[k], death:deathAt[k], surrender:surrAt[k], maturity:matAt[k],
+      expense:expenseAt[k], netCF:netCF, pv:netCF*discF, cumPV:cumPV,
+      profit:k<steps?profitSig[k]:null, csmBal:0, csmRelease:k<steps?0:null, raRelease:k<steps?0:null});
+  }
+  var bel = pvBen+pvExp-pvPrem;
+  var profit = -bel;
+  var raAmt = (raOverride!==undefined && raOverride!==null)
+    ? raOverride : a.ra*(pvBen+pvExp);
+  var tvogAmt = (tvogOverride!==undefined && tvogOverride!==null) ? tvogOverride : 0;
+  var csm0 = Math.max(0,-bel-raAmt-tvogAmt);
+  var loss = Math.max(0,bel+raAmt+tvogAmt);
+  var remCU=[], suffix=0;
+  for (var jj=steps-1;jj>=0;jj--){ suffix += cu[jj]; remCU[jj]=suffix; }
+  var csmBal=csm0, raBal=raAmt;
+  for (var j2=0;j2<steps;j2++){
+    rows[j2].csmBal = csmBal;
+    var accF = dfs[j2]/dfs[j2+1], accC = csmBal*accF, accR = raBal*accF;
+    var frac = remCU[j2]>0 ? cu[j2]/remCU[j2] : 1;
+    rows[j2].csmRelease = accC*frac;
+    rows[j2].raRelease = accR*frac;
+    csmBal = accC-rows[j2].csmRelease;
+    raBal = accR-rows[j2].raRelease;
+  }
+  rows[steps].csmBal = csmBal;
+  var out = {a:a,p:p,cf:cf,rows:rows,profitSig:profitSig,dfs:dfs,pvPrem:pvPrem,pvBen:pvBen,
+    pvExp:pvExp,bel:bel,profit:profit,margin:pvPrem>0?profit/pvPrem:null,
+    raAmt:raAmt,tvogAmt:tvogAmt,csm0:csm0,loss:loss,irr:null,breakeven:null,breakevenNote:""};
+  if (extras){
+    out.irr = solveIRR(profitSig, freq);
+    var be = solveBreakevenLapse(t);
+    out.breakeven = be.value; out.breakevenNote = be.note;
+  }
+  return out;
+}
+function solveIRR(sig, freq){
+  var f = freq||1;
+  function npv(r){
+    var s=0;
+    for (var k=0;k<sig.length;k++) s += sig[k]/Math.pow(1+r,(k+1)/f);
+    return s;
+  }
+  var prevR=-0.9, prevV=npv(prevR);
+  for (var r=-0.895;r<=5.0001;r+=0.005){
+    var val=npv(r);
+    if (val===0) return r;
+    if ((prevV<0&&val>0)||(prevV>0&&val<0)){
+      var lo=prevR,hi=r,loV=prevV;
+      for (var it=0;it<60;it++){
+        var mid=(lo+hi)/2, midV=npv(mid);
+        if ((loV<0&&midV>0)||(loV>0&&midV<0)) hi=mid; else { lo=mid; loV=midV; }
+      }
+      return (lo+hi)/2;
+    }
+    prevR=r; prevV=val;
+  }
+  return null;
+}
+function solveBreakevenLapse(t){
+  function profitAt(w){
+    var r=computeProfit(t,{lapse1:w,lapse2:w},false);
+    return r.error?null:r.profit;
+  }
+  var crossings=[], prevW=0, prevV=profitAt(0);
+  if (prevV===null) return {value:null,note:""};
+  if (prevV===0) crossings.push(0);
+  for (var w=0.005;w<=0.9001;w+=0.005){
+    var val=profitAt(w);
+    if (val===null) break;
+    if ((prevV<0&&val>0)||(prevV>0&&val<0)){
+      var lo=prevW,hi=w,loV=prevV;
+      for (var it=0;it<50;it++){
+        var mid=(lo+hi)/2, midV=profitAt(mid);
+        if ((loV<0&&midV>0)||(loV>0&&midV<0)) hi=mid; else { lo=mid; loV=midV; }
+      }
+      crossings.push((lo+hi)/2);
+    }
+    prevW=w; prevV=val;
+  }
+  if (!crossings.length)
+    return {value:null,note:prevV>0?"해지율 90%까지 이익":"해지율 전 구간 손실"};
+  return {value:crossings[0],
+    note:crossings.length>1?"전 기간 동일 해지율 · 이후 다시 교차":"전 기간 동일 해지율 가정"};
+}
+var PF_COLS = [
+  {k:"t", h:"경과연수", g:"all"}, {k:"age", h:"나이", g:"wide"},
+  {k:"inforce", h:"유지확률", g:"flow"}, {k:"premium", h:"보험료", g:"flow"},
+  {k:"benefit", h:"보험금·환급", g:"flow"}, {k:"expense", h:"사업비", g:"flow"},
+  {k:"netCF", h:"순현금흐름", g:"pv"}, {k:"pv", h:"현가", g:"pv"},
+  {k:"cumPV", h:"누적현가", g:"pv"}, {k:"profit", h:"당기이익 π", g:"pv"},
+  {k:"csmBal", h:"CSM 잔액", g:"csm"}, {k:"csmRelease", h:"CSM 시현", g:"csm"},
+  {k:"raRelease", h:"RA 시현", g:"csm"}
+];
+function renderProfit(t){
+  var msg=$("pfMsg");
+  $("pfCurveBadge").textContent=state.curve.label+" · 산출시점 "+state.curve.date;
+  var raMethod=$("pfRaMethod").value;
+  $("pfRA").disabled = raMethod==="shock";
+  var pf=computeProfit(t,null,true), pfShock=null, pfTVOG=null;
+  if (!pf.error){
+    pfTVOG=computeTVOG(t);
+    if (pfTVOG.error){ pf={error:pfTVOG.error}; pfTVOG=null; }
+    else if (raMethod==="shock"){
+      pfShock=computeShockRA(t,null,pfTVOG.tvog);
+      if (pfShock.error){ pf={error:pfShock.error}; pfShock=null; }
+      else pf=computeProfit(t,null,true,pfShock.ra,pfTVOG.tvog);
+    } else pf=computeProfit(t,null,true,null,pfTVOG.tvog);
+  }
+  if (pf.error){
+    msg.textContent=pf.error; msg.className="cf-msg on";
+    $("pfMsg2").textContent=pf.error; $("pfMsg2").className="cf-msg on";
+    $("pfSummary").innerHTML=""; $("pfChart").innerHTML=""; $("pfSens").innerHTML="";
+    $("pfTbl").innerHTML=""; $("pfNote").textContent=""; $("pfTblMeta").textContent="";
+    $("pfContract").textContent="";
+    return;
+  }
+  msg.className="cf-msg"; msg.textContent="";
+  $("pfMsg2").className="cf-msg"; $("pfMsg2").textContent="";
+  var p=pf.p, a=pf.a;
+  var prodName={endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  setParas($("pfContract"), "현재 계약은 "+prodName+" · "+p.x+"세 가입 · 보험기간 "+p.n+
+    "년 · 납입기간 "+p.m+"년 · "+freqName(p.freq)+" · 가입금액 "+fmt(p.SA,0)+"원 · "+premDesc(pf.cf)+"입니다.");
+  function pct(v,dec){ return v===null?"—":fmt(v*100,dec===undefined?1:dec)+"%"; }
+  var items=[
+    ["신계약 가치 (PV 이익)","−BEL",fmt(pf.profit,0)+"원","이익률 "+pct(pf.margin)],
+    ["이익률","신계약 가치 / PV(보험료)",pct(pf.margin,2),"PV(보험료) "+fmt(pf.pvPrem,0)+"원"],
+    pf.loss>0
+      ? ["손실요소 (최초 인식)","max(0, BEL+RA+TVOG)",fmt(pf.loss,0)+"원","CSM 0원 · 손실부담계약"]
+      : ["CSM (최초 인식)","max(0, −BEL−RA−TVOG)",fmt(pf.csm0,0)+"원","가입금액의 "+pct(pf.csm0/p.SA,2)],
+    ["BEL (최선추정부채)","금감원 곡선 할인 PV(보험금·사업비−보험료)",fmt(pf.bel,0)+"원",pf.bel<0?"순유입 (이익)":"순유출 (손실)"],
+    pfShock
+      ? ["RA (위험조정)","충격방식 · 상관 반영",fmt(pf.raAmt,0)+"원","내재 RA율 "+pct(pfShock.implied,2)]
+      : ["RA (위험조정)","RA율 × PV(보험금+사업비)",fmt(pf.raAmt,0)+"원","RA율 "+pct(a.ra,2)],
+    ["TVOG (보증 시간가치)","보증 있을 때만 CSM 차감",fmt(pf.tvogAmt,0)+"원",
+      pfTVOG&&pfTVOG.inp.guarantee?"최저보증이율 "+pct(pfTVOG.inp.g,2)+" · 5단계 TVOG에서 조정":"보증 없음 · 금리확정형은 0"],
+    ["PV(보험료)","유지확률 가중",fmt(pf.pvPrem,0)+"원",
+      freqName(p.freq)+" "+fmt(pf.cf.grossP,0)+"원 × "+(p.m*p.freq)+(p.freq===12?"회":"년")],
+    ["PV(보험금·해약환급금)","사망·해약·만기",fmt(pf.pvBen,0)+"원","가입금액의 "+pct(pf.pvBen/p.SA,1)],
+    ["PV(사업비)","실제 사업비 기준",fmt(pf.pvExp,0)+"원","PV(보험료)의 "+pct(pf.pvPrem>0?pf.pvExp/pf.pvPrem:null)],
+    ["손익분기 해지율","신계약 가치 = 0",
+      pf.breakeven===null?"없음":pct(pf.breakeven,1),pf.breakevenNote],
+    ["내부수익률 (IRR)","당기이익 π 기준",
+      pf.irr===null?"—":pct(pf.irr,2),"곡선 할인 신계약 가치와 함께 비교"]
+  ];
+  $("pfSummary").innerHTML=items.map(function(it){
+    return '<div class="res"><div class="name">'+it[0]+'</div><div class="sym">'+it[1]+
+      '</div><div class="val" style="font-size:1rem">'+it[2]+'</div><div class="note">'+it[3]+'</div></div>';
+  }).join("");
+  var notes=[];
+  if (t.truncated && p.product==="whole") notes.push("이 표는 "+t.lastAge+"세에서 끊겨(절단) 그 이후의 현금흐름은 빼고 산출한 값입니다.");
+  setParas($("pfNote"), notes);
+  // 차트: CSM 잔액(선, 왼쪽 축) + 시현액(막대, 오른쪽 축)
+  var W=520,H=250,padL=44,padR=44,padT=14,padB=28,rows=pf.rows;
+  var maxBal=0,maxRel=0;
+  rows.forEach(function(r){
+    maxBal=Math.max(maxBal,r.csmBal);
+    if (r.csmRelease!==null) maxRel=Math.max(maxRel,r.csmRelease);
+  });
+  maxBal=maxBal/10000*1.08||1; maxRel=maxRel/10000*1.15||1;
+  function X(k){ return padL+k/Math.max(1,p.n)*(W-padL-padR); } // k는 경과연수
+  function Yb(val){ return padT+(1-(val/10000)/maxBal)*(H-padT-padB); }
+  function Yr(val){ return padT+(1-(val/10000)/maxRel)*(H-padT-padB); }
+  var grid="",lp="",bars="";
+  [0,0.5,1].forEach(function(f){
+    var y=padT+(1-f)*(H-padT-padB);
+    grid+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+(padL-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+fmt(maxBal*f,0)+'</text>'+
+      '<text x="'+(W-padR+5)+'" y="'+(y+4)+'" font-size="10" fill="var(--muted)">'+fmt(maxRel*f,0)+'</text>';
+  });
+  var bw=Math.max(1,Math.min(18,(W-padL-padR)/Math.max(1,p.n*p.freq)*0.62));
+  rows.forEach(function(r){
+    lp+=(lp?"L":"M")+X(r.time).toFixed(1)+" "+Yb(r.csmBal).toFixed(1)+" ";
+    if (r.csmRelease!==null && r.csmRelease>0)
+      bars+='<rect x="'+(X(r.time+0.5/p.freq)-bw/2).toFixed(1)+'" y="'+Yr(r.csmRelease).toFixed(1)+
+        '" width="'+bw.toFixed(1)+'" height="'+(Yb(0)-Yr(r.csmRelease)).toFixed(1)+
+        '" fill="var(--red)" opacity="0.5"/>';
+  });
+  var xticks="",step=p.n>40?20:(p.n>16?10:5);
+  for (var yr3=0;yr3<=p.n;yr3+=step)
+    xticks+='<text x="'+X(yr3)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+yr3+'년</text>';
+  $("pfChart").innerHTML=
+    '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="경과연수별 CSM 잔액과 당기 시현액 (단위 만원)">'+
+    grid+xticks+bars+
+    '<path d="'+lp+'" fill="none" stroke="var(--teal)" stroke-width="2.2"/>'+
+    (pf.csm0<=0?'<text x="'+(W/2)+'" y="'+(H/2)+'" text-anchor="middle" font-size="13" fill="var(--muted)">CSM 0원 (손실요소 인식)</text>':"")+
+    '</svg>';
+  // 민감도
+  var scenarios=[
+    ["기본 가정",null],
+    ["해지율 ×0.5",{lapse1:Math.min(0.95,a.lapse1*0.5),lapse2:Math.min(0.95,a.lapse2*0.5)}],
+    ["해지율 ×1.5",{lapse1:Math.min(0.95,a.lapse1*1.5),lapse2:Math.min(0.95,a.lapse2*1.5)}],
+    ["실제 사망률 ×0.8",{mort:a.mort*0.8}],
+    ["실제 사망률 ×1.2",{mort:a.mort*1.2}],
+    ["금리곡선 −1%p (평행이동)",{curveShift:a.curveShift-0.01}],
+    ["금리곡선 +1%p (평행이동)",{curveShift:a.curveShift+0.01}],
+    ["실제 사업비 ×1.2",{exp:a.exp*1.2}]
+  ];
+  var sens="<thead><tr><th>시나리오</th><th>신계약 가치</th><th>이익률</th><th>CSM</th></tr></thead><tbody>";
+  scenarios.forEach(function(sc){
+    var r;
+    if (sc[1]===null) r=pf;
+    else if (raMethod==="shock"){
+      var scShock=computeShockRA(t,sc[1],pf.tvogAmt);
+      r=scShock.error?scShock:computeProfit(t,sc[1],false,scShock.ra,pf.tvogAmt);
+    } else r=computeProfit(t,sc[1],false,null,pf.tvogAmt);
+    if (r.error){ sens+="<tr><td>"+sc[0]+"</td><td colspan=\"3\">계산 불가</td></tr>"; return; }
+    sens+="<tr><td>"+sc[0]+"</td><td class=\""+(r.profit<0?"neg":"pos")+"\">"+manwon(r.profit)+
+      "</td><td>"+pct(r.margin)+"</td><td>"+manwon(r.csm0)+"</td></tr>";
+  });
+  $("pfSens").innerHTML=sens+"</tbody>";
+  // 연도별(연납)·월별(월납) 표
+  $("pfPeriodWord").textContent = p.freq===12 ? "월별" : "연도별";
+  setParas($("pfTblHelp"), "단위 만원, 계약 1건당 기대값입니다.");
+  var wide=window.innerWidth>820;
+  var cols=PF_COLS.filter(function(c){ return wide||c.g==="all"||c.g===state.pfColGroup; });
+  var html="<thead><tr>"+cols.map(function(c){
+    var h=c.k==="t"?(p.freq===12?"경과개월":"경과연수"):c.h;
+    return "<th>"+h+"</th>";
+  }).join("")+"</tr></thead><tbody>";
+  rows.forEach(function(r){
+    html+="<tr>"+cols.map(function(c){
+      if (c.k==="t") return "<td>"+r.t+"</td>";
+      if (c.k==="age"){
+        if (p.freq!==12) return "<td>"+r.age+"</td>";
+        var mo=r.t%12;
+        return "<td>"+(p.x+Math.floor(r.t/12))+"세"+(mo?mo+"개월":"")+"</td>";
+      }
+      if (c.k==="inforce") return "<td>"+fmt(r.inforce,4)+"</td>";
+      if (r[c.k]===null) return "<td>—</td>";
+      var cls=r[c.k]<0?' class="neg"':"";
+      return "<td"+cls+">"+manwon(r[c.k])+"</td>";
+    }).join("")+"</tr>";
+  });
+  $("pfTbl").innerHTML=html+"</tbody>";
+  $("pfTblMeta").textContent="· "+prodName+" · "+freqName(p.freq)+" · "+srcLabel()+" · 예정이율 "+
+    (t.i*100).toFixed(2).replace(/\.?0+$/,"")+"% · 할인 "+curveKindName(a.curveKind)+
+    " ("+state.curve.date+")";
+}
+
+/* ---------- 위험조정 (충격방식) ---------- */
+// 대량해지 충격 기본값(%): 저축성(양로) 35, 보장성(정기·종신) 25
+function massDefault(product){ return product==="endow" ? 35 : 25; }
+function mergeOver(base, extra){
+  var o={}, k;
+  if (base) for (k in base) o[k]=base[k];
+  if (extra) for (k in extra) o[k]=extra[k];
+  return o;
+}
+function shockInputs(){
+  function num(id){ return parseFloat($(id).value); }
+  var s = {
+    mortUp:num("raMortUp"), mortDown:num("raMortDown"),
+    lapseUp:num("raLapseUp"), lapseDown:num("raLapseDown"),
+    mass:num("raMass"), exp:num("raExp"), expInfl:num("raExpInfl"), cat:num("raCat")
+  };
+  var ok = isFinite(s.mortUp)&&s.mortUp>=0&&s.mortUp<=300 &&
+    isFinite(s.mortDown)&&s.mortDown>=0&&s.mortDown<=100 &&
+    isFinite(s.lapseUp)&&s.lapseUp>=0&&s.lapseUp<=300 &&
+    isFinite(s.lapseDown)&&s.lapseDown>=0&&s.lapseDown<=100 &&
+    isFinite(s.mass)&&s.mass>=0&&s.mass<=95 &&
+    isFinite(s.exp)&&s.exp>=0&&s.exp<=300 &&
+    isFinite(s.expInfl)&&s.expInfl>=0&&s.expInfl<=10 &&
+    isFinite(s.cat)&&s.cat>=0&&s.cat<=10;
+  if (!ok) return {error:"충격 크기를 입력 범위 안에서 넣어 주세요. 하락 충격은 100% 이하, 사업비 인플레이션 충격은 10%p 이하입니다."};
+  return s;
+}
+function computeShockRA(t, baseOver, tvogOverride){
+  var s = shockInputs();
+  if (s.error) return s;
+  var base = computeProfit(t, baseOver, false);
+  if (base.error) return {error:base.error};
+  var a = base.a;
+  function pctTxt(v){ return fmt(v, v%1===0?0:(Math.round(v*10)===v*10?1:2))+"%"; }
+  var massRate = s.mass/100;
+  var defs = [
+    {module:"사망", name:"사망률 상승", shock:"전 기간 +"+pctTxt(s.mortUp),
+     over:{mort:a.mort*(1+s.mortUp/100)}},
+    {module:"장수", name:"사망률 하락", shock:"전 기간 −"+pctTxt(s.mortDown),
+     over:{mort:a.mort*(1-s.mortDown/100)}},
+    {module:"해지", name:"해지율 상승", shock:"전 기간 +"+pctTxt(s.lapseUp),
+     over:{lapse1:Math.min(0.95,a.lapse1*(1+s.lapseUp/100)),
+           lapse2:Math.min(0.95,a.lapse2*(1+s.lapseUp/100))}},
+    {module:"해지", name:"해지율 하락", shock:"전 기간 −"+pctTxt(s.lapseDown),
+     over:{lapse1:a.lapse1*(1-s.lapseDown/100),
+           lapse2:a.lapse2*(1-s.lapseDown/100)}},
+    {module:"해지", name:"대량해지", shock:"보유계약 "+pctTxt(s.mass)+" 일시 해지",
+     over:{lapse1:Math.min(0.95,massRate+(1-massRate)*a.lapse1)}},
+    {module:"사업비", name:"사업비·인플레이션 상승",
+     shock:"사업비 +"+pctTxt(s.exp)+" · 물가 +"+pctTxt(s.expInfl)+"p 동시",
+     over:{exp:a.exp*(1+s.exp/100), expInfl:s.expInfl/100}},
+    {module:"대재해", name:"전염병",
+     shock:"가입금액의 "+pctTxt(s.cat)+" (사망률 +"+pctTxt(s.cat)+"p 환산)",
+     over:{catAdd:s.cat/100}}
+  ];
+  var rows = defs.map(function(d){
+    var r = computeProfit(t, mergeOver(baseOver, d.over), false);
+    var bel = r.error ? null : r.bel;
+    return {module:d.module, name:d.name, shock:d.shock, bel:bel,
+            delta:bel===null?null:bel-base.bel, adopted:false};
+  });
+  var modules = ["사망","장수","해지","사업비","대재해"], moduleRA = {};
+  modules.forEach(function(mo){
+    var best = 0;
+    rows.forEach(function(r){ if (r.module===mo && r.delta!==null) best=Math.max(best,r.delta); });
+    moduleRA[mo] = best;
+  });
+  var adoptedDone = {};
+  rows.forEach(function(r){
+    if (r.delta!==null && r.delta>0 && r.delta===moduleRA[r.module] && !adoptedDone[r.module]){
+      r.adopted = true; adoptedDone[r.module] = true;
+    }
+  });
+  var vals = modules.map(function(mo){ return moduleRA[mo]; });
+  var sum = 0;
+  vals.forEach(function(v){ sum += v; });
+  // K-ICS 해설서 생명·장기손해보험위험 하위위험 간 상관계수
+  var corr = {
+    "사망":  {"사망":1,     "장수":-0.25, "해지":0,    "사업비":0.25, "대재해":0.25},
+    "장수":  {"사망":-0.25, "장수":1,     "해지":0.25, "사업비":0.25, "대재해":0},
+    "해지":  {"사망":0,     "장수":0.25,  "해지":1,    "사업비":0.5,  "대재해":0.25},
+    "사업비":{"사망":0.25,  "장수":0.25,  "해지":0.5,  "사업비":1,    "대재해":0.25},
+    "대재해":{"사망":0.25,  "장수":0,     "해지":0.25, "사업비":0.25, "대재해":1}
+  };
+  var raSq = 0;
+  modules.forEach(function(mi){
+    modules.forEach(function(mj){
+      raSq += corr[mi][mj]*moduleRA[mi]*moduleRA[mj];
+    });
+  });
+  var ra = Math.sqrt(Math.max(0, raSq));
+  var denom = base.pvBen + base.pvExp;
+  return {s:s, base:base, rows:rows, modules:modules, moduleRA:moduleRA,
+    ra:ra, sum:sum, diversification:sum-ra,
+    propRA:a.ra*denom, implied:denom>0?ra/denom:null,
+    tvog:(tvogOverride!==undefined&&tvogOverride!==null)?tvogOverride:0,
+    csm:Math.max(0,-base.bel-ra-((tvogOverride!==undefined&&tvogOverride!==null)?tvogOverride:0)),
+    loss:Math.max(0,base.bel+ra+((tvogOverride!==undefined&&tvogOverride!==null)?tvogOverride:0))};
+}
+function renderRA(t){
+  var method = $("pfRaMethod").value;
+  if (document.activeElement!==$("raMethod")) $("raMethod").value = method;
+  var msg = $("raMsg");
+  var raTVOG = computeTVOG(t);
+  var sh = raTVOG.error ? raTVOG : computeShockRA(t, null, raTVOG.tvog);
+  if (sh.error){
+    msg.textContent = sh.error; msg.className = "cf-msg on";
+    $("raSummary").innerHTML=""; $("raChart").innerHTML=""; $("raTbl").innerHTML="";
+    $("raNote").textContent=""; $("raContract").textContent="";
+    return;
+  }
+  msg.className = "cf-msg"; msg.textContent = "";
+  var p = sh.base.p;
+  var prodName = {endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  setParas($("raContract"), "현재 계약은 "+prodName+" · "+p.x+"세 가입 · 보험기간 "+p.n+
+      "년 · 납입기간 "+p.m+"년 · "+freqName(p.freq)+" · 가입금액 "+fmt(p.SA,0)+"원 · "+premDesc(sh.base.cf)+"입니다.");
+  function pct(v,dec){ return v===null?"—":fmt(v*100,dec===undefined?1:dec)+"%"; }
+  var items = [
+    ["RA (충격방식)","해설서 상관계수 반영",fmt(sh.ra,0)+"원",
+      "가입금액의 "+pct(p.SA>0?sh.ra/p.SA:null,2)],
+    ["위험별 RA 단순합산","분산효과 반영 전",fmt(sh.sum,0)+"원",
+      "분산효과 "+fmt(sh.diversification,0)+"원"],
+    ["기준 BEL","최적 가정",fmt(sh.base.bel,0)+"원",
+      sh.base.bel<0?"순유입 (이익)":"순유출 (손실)"],
+    ["내재 RA율","RA / PV(보험금+사업비)",pct(sh.implied,2),
+      "현가비례 RA율 "+pct(sh.base.a.ra,2)+"와 비교"],
+    ["현가비례 RA (비교)","RA율 × PV(보험금+사업비)",fmt(sh.propRA,0)+"원",
+      "충격방식과 차이 "+fmt(sh.ra-sh.propRA,0)+"원"],
+    sh.loss>0
+      ? ["손실요소 (RA·TVOG 반영)","max(0, BEL+RA+TVOG)",fmt(sh.loss,0)+"원","CSM 0원 · 손실부담계약"]
+      : ["CSM (RA·TVOG 반영)","max(0, −BEL−RA−TVOG)",fmt(sh.csm,0)+"원",
+         "가입금액의 "+pct(p.SA>0?sh.csm/p.SA:null,2)]
+  ];
+  $("raSummary").innerHTML = items.map(function(it){
+    return '<div class="res"><div class="name">'+it[0]+'</div><div class="sym">'+it[1]+
+      '</div><div class="val" style="font-size:1rem">'+it[2]+'</div><div class="note">'+it[3]+'</div></div>';
+  }).join("");
+  setParas($("raNote"), method==="shock"
+    ? "6단계 수익성의 CSM·손실요소에 이 충격방식 RA가 적용 중입니다."
+    : ["현재 6단계 수익성에는 현가비례 RA가 적용 중입니다.",
+       "아래 버튼을 누르면 이 충격방식 RA로 바꿉니다."]);
+  // 기여도 막대 차트 (만원)
+  var entries = sh.modules.map(function(mo){
+    return {label:mo, val:sh.moduleRA[mo], agg:false};
+  });
+  entries.push({label:"합산 RA", val:sh.ra, agg:true});
+  var maxV = 0;
+  entries.forEach(function(e){ maxV = Math.max(maxV, e.val/10000); });
+  maxV = maxV*1.18 || 1;
+  var W=520, rowH=36, H=entries.length*rowH+16, labelW=86, barW=W-labelW-92;
+  var svg = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="위험별 RA 기여도와 합산 RA (단위 만원)">';
+  entries.forEach(function(e, idx){
+    var y = 10+idx*rowH, w = Math.max(0,(e.val/10000)/maxV*barW);
+    svg += '<text x="'+(labelW-8)+'" y="'+(y+16)+'" text-anchor="end" font-size="12" '+
+      'fill="var(--ink)" font-weight="'+(e.agg?"700":"400")+'">'+e.label+'</text>'+
+      '<rect x="'+labelW+'" y="'+y+'" width="'+w.toFixed(1)+'" height="20" rx="4" fill="'+
+      (e.agg?"var(--red)":"var(--teal)")+'" opacity="'+(e.agg?"0.85":"0.75")+'"/>'+
+      '<text x="'+(labelW+w+7).toFixed(1)+'" y="'+(y+16)+'" font-size="12" fill="var(--muted)">'+
+      fmt(e.val/10000,1)+'</text>';
+  });
+  svg += "</svg>";
+  $("raChart").innerHTML = svg;
+  // 충격별 표
+  var html = "<thead><tr><th>위험 · 충격</th><th>충격 크기</th><th>충격 BEL</th>"+
+    "<th>ΔBEL</th><th>채택 RA</th></tr></thead><tbody>";
+  sh.rows.forEach(function(r){
+    var dCls = r.delta===null?"":(r.delta>0?' class="neg"':(r.delta<0?' class="pos"':""));
+    html += "<tr><td>"+r.module+" — "+r.name+"</td><td>"+r.shock+"</td>"+
+      "<td>"+(r.bel===null?"계산 불가":manwon(r.bel))+"</td>"+
+      "<td"+dCls+">"+(r.delta===null?"—":manwon(r.delta))+"</td>"+
+      "<td>"+(r.adopted?"<b>"+manwon(r.delta)+"</b>":"—")+"</td></tr>";
+  });
+  html += '<tr><td><b>합산 (해설서 상관계수 반영)</b></td><td></td><td></td><td></td>'+
+    "<td><b>"+manwon(sh.ra)+"</b></td></tr>";
+  $("raTbl").innerHTML = html+"</tbody>";
+}
+
+/* ---------- TVOG (금리곡선·확률론 시나리오) ---------- */
+// 기본 곡선: 금융감독원 IFRS17·K-ICS 할인율 파일 2026.11 (산출시점 2026-11-30, LTFR 4.30%·LP 0.403%·VA 0.322%)
+// 원화 무위험 금리기간구조의 연 단위 Spot(Discrete), 만기 0~100년
+var FSS_CURVE_202611 = {"base": [0.032264, 0.037256, 0.037295, 0.037085, 0.037646, 0.037585, 0.037978, 0.038483, 0.038738, 0.038851, 0.038955, 0.039115, 0.039308, 0.039506, 0.039687, 0.039836, 0.039944, 0.040012, 0.040042, 0.040037, 0.039997, 0.039928, 0.039848, 0.039779, 0.039733, 0.039707, 0.039699, 0.039704, 0.03972, 0.039745, 0.039777, 0.039814, 0.039855, 0.039899, 0.039945, 0.039993, 0.040042, 0.040092, 0.040142, 0.040192, 0.040242, 0.040291, 0.04034, 0.040387, 0.040434, 0.040481, 0.040526, 0.04057, 0.040613, 0.040655, 0.040696, 0.040736, 0.040775, 0.040813, 0.04085, 0.040885, 0.04092, 0.040954, 0.040987, 0.041019, 0.041051, 0.041081, 0.04111, 0.041139, 0.041167, 0.041194, 0.041221, 0.041247, 0.041272, 0.041296, 0.04132, 0.041343, 0.041366, 0.041388, 0.041409, 0.04143, 0.04145, 0.04147, 0.04149, 0.041509, 0.041527, 0.041545, 0.041563, 0.04158, 0.041597, 0.041613, 0.041629, 0.041645, 0.04166, 0.041675, 0.04169, 0.041704, 0.041718, 0.041732, 0.041745, 0.041758, 0.041771, 0.041784, 0.041796, 0.041808, 0.04182], "lp": [0.0363, 0.041286, 0.041325, 0.041115, 0.041676, 0.041615, 0.042007, 0.042513, 0.04277, 0.042883, 0.042985, 0.043144, 0.043337, 0.043535, 0.043717, 0.043866, 0.043972, 0.044038, 0.044067, 0.044063, 0.044027, 0.043964, 0.043888, 0.043809, 0.043738, 0.043674, 0.043618, 0.043567, 0.043521, 0.043481, 0.043444, 0.04341, 0.04338, 0.043353, 0.043328, 0.043305, 0.043285, 0.043266, 0.043249, 0.043233, 0.043219, 0.043205, 0.043193, 0.043182, 0.043172, 0.043162, 0.043154, 0.043146, 0.043138, 0.043131, 0.043125, 0.043119, 0.043114, 0.043108, 0.043104, 0.043099, 0.043095, 0.043091, 0.043088, 0.043084, 0.043081, 0.043078, 0.043076, 0.043073, 0.043071, 0.043068, 0.043066, 0.043064, 0.043062, 0.043061, 0.043059, 0.043057, 0.043056, 0.043054, 0.043053, 0.043052, 0.043051, 0.043049, 0.043048, 0.043047, 0.043046, 0.043045, 0.043045, 0.043044, 0.043043, 0.043042, 0.043041, 0.043041, 0.04304, 0.043039, 0.043039, 0.043038, 0.043038, 0.043037, 0.043036, 0.043036, 0.043035, 0.043035, 0.043034, 0.043034, 0.043034], "va": [0.035489, 0.040476, 0.040515, 0.040305, 0.040866, 0.040805, 0.041197, 0.041703, 0.04196, 0.042072, 0.042175, 0.042334, 0.042527, 0.042726, 0.042907, 0.043056, 0.043162, 0.043228, 0.043258, 0.043253, 0.043217, 0.043153, 0.043076, 0.042999, 0.042932, 0.042875, 0.042827, 0.042786, 0.042751, 0.042722, 0.042697, 0.042677, 0.04266, 0.042646, 0.042634, 0.042625, 0.042617, 0.042611, 0.042607, 0.042604, 0.042602, 0.042601, 0.042601, 0.042602, 0.042603, 0.042604, 0.042606, 0.042609, 0.042612, 0.042615, 0.042618, 0.042621, 0.042625, 0.042629, 0.042633, 0.042636, 0.04264, 0.042644, 0.042649, 0.042653, 0.042657, 0.042661, 0.042665, 0.042669, 0.042673, 0.042677, 0.042681, 0.042684, 0.042688, 0.042692, 0.042696, 0.042699, 0.042703, 0.042706, 0.04271, 0.042713, 0.042717, 0.04272, 0.042723, 0.042726, 0.04273, 0.042733, 0.042736, 0.042739, 0.042742, 0.042744, 0.042747, 0.04275, 0.042753, 0.042755, 0.042758, 0.04276, 0.042763, 0.042765, 0.042768, 0.04277, 0.042773, 0.042775, 0.042777, 0.042779, 0.042781]};
+var tvogCache = {key:null, val:null};
+function defaultCurve(){
+  return {label:"금융감독원 2026년 11월 파일", date:"2026-11-30", version:0,
+    base:FSS_CURVE_202611.base.slice(), lp:FSS_CURVE_202611.lp.slice(),
+    va:FSS_CURVE_202611.va.slice()};
+}
+state.curve = defaultCurve();
+function tvInputs(){
+  function num(id){ return parseFloat($(id).value); }
+  var v = {
+    kind:$("pfCurveKind").value,
+    guarantee:$("tvGuarantee").value==="on",
+    g:num("tvG")/100, spread:num("tvSpread")/100,
+    vol:num("tvVol")/100, meanRev:num("tvMeanRev")/100,
+    scenarios:parseInt($("tvScenarios").value,10),
+    dynamic:$("tvDynLapse").value==="dynamic",
+    beta:num("tvLapseBeta")
+  };
+  var ok = isFinite(v.g)&&v.g>=-0.02&&v.g<=0.15 &&
+    isFinite(v.spread)&&v.spread>=-0.02&&v.spread<=0.10 &&
+    isFinite(v.vol)&&v.vol>=0&&v.vol<=0.05 &&
+    isFinite(v.meanRev)&&v.meanRev>=0&&v.meanRev<=1 &&
+    isFinite(v.beta)&&v.beta>=0&&v.beta<=50 &&
+    [500,1000,2000,5000].indexOf(v.scenarios)>=0;
+  if (!ok) return {error:"보증·시나리오 가정을 입력 범위 안에서 넣어 주세요."};
+  return v;
+}
+function curveSpot(kind, t){
+  var arr = state.curve[kind] || state.curve.va;
+  if (t<=0) return arr[0];
+  if (t>=arr.length-1) return arr[arr.length-1];
+  var lo=Math.floor(t), frac=t-lo;
+  return arr[lo]*(1-frac)+arr[lo+1]*frac;
+}
+function curveDF(kind, t){
+  if (t<=0) return 1;
+  return Math.pow(1+curveSpot(kind,t), -t);
+}
+function mulberry32(seed){
+  var a=seed>>>0;
+  return function(){
+    a|=0; a=(a+0x6D2B79F5)|0;
+    var t=Math.imul(a^(a>>>15),1|a);
+    t=(t+Math.imul(t^(t>>>7),61|t))^t;
+    return ((t^(t>>>14))>>>0)/4294967296;
+  };
+}
+function computeTVOG(t){
+  var inp = tvInputs();
+  if (inp.error) return inp;
+  var base = computeProfit(t,null,false);
+  if (base.error) return {error:base.error};
+  var p=base.p, a=base.a, cf=base.cf, n=p.n;
+  var key = JSON.stringify([state.sex, state.custom?state.custom.length+":"+
+      state.custom[0][1]+":"+state.custom[state.custom.length-1][1]:"nat",
+    t.i,t.mult,p.product,p.x,p.n,p.m,p.freq,p.SA,p.a1,p.a2,p.a3,p.b1,p.b2,p.bPost,p.gamma,p.amort,
+    a.lapse1,a.lapse2,a.mort,state.curve.version,inp]);
+  if (tvogCache.key===key && tvogCache.val) return tvogCache.val;
+  /* 연납이면 연 단위, 월납이면 월 단위 스텝으로 적립계정·운용자산과
+     금리 시나리오를 굴린다. 선도금리는 스텝 구간의 연율 환산 금리다. */
+  var freq=p.freq, dt=1/freq, steps=n*freq, paySteps=p.m*freq;
+  var kind=inp.kind;
+  var dfs=[], fwd=[], tt;
+  for (tt=0;tt<=steps+freq;tt++) dfs.push(curveDF(kind,tt*dt));
+  for (tt=0;tt<=steps;tt++) fwd.push(-Math.log(dfs[tt+1]/dfs[tt])/dt);
+  var belCurve=0, pvPremCurve=0;
+  base.rows.forEach(function(r){
+    belCurve += -r.netCF*dfs[r.t];
+    pvPremCurve += r.premium*dfs[r.t];
+  });
+  // 스텝별 실제 사망률·해지율(연율)을 미리 구해 둔다
+  var qSteps=[], wAnnual=[], wStatic=[], premStep=[], qSA=[], invSurvStep=[];
+  for (tt=0;tt<steps;tt++){
+    var yr=Math.floor(tt/freq), row=rowAt(t,p.x+yr);
+    var qBase0=row&&row.q!==null?row.q:1;
+    var qAnn=qBase0>=1?1:Math.min(1,qBase0*a.mort);
+    var qSt=freq===1?qAnn:1-Math.pow(1-qAnn,dt);
+    var wAnn0=yr===0?a.lapse1:a.lapse2;
+    qSteps.push(qSt);
+    wAnnual.push(wAnn0);
+    wStatic.push(freq===1?wAnn0:1-Math.pow(1-wAnn0,dt));
+    premStep.push(tt<paySteps?cf.netP:0);
+    qSA.push(qSt*p.SA);
+    invSurvStep.push(1/(1-qSt));
+  }
+  // 보증비용: 해약·만기 시점의 (적립계정 A − 운용자산 F) 현가
+  function pathCost(rates, pathDfs, g, guarantee, dynamic){
+    var A=0,F=0,prob=1,cost=0;
+    for (var j=0;j<steps;j++){
+      var r=rates[j];
+      var c=guarantee?Math.max(g,r-inp.spread):(r-inp.spread);
+      var prem=premStep[j];
+      var qAct=qSteps[j];
+      if (qAct>=0.999999) break;
+      var growthC=freq===1?1+c:Math.exp(dt*Math.log1p(c));
+      var growthR=freq===1?1+r:Math.exp(dt*Math.log1p(r));
+      A=((A+prem)*growthC-qSA[j])*invSurvStep[j];
+      F=((F+prem)*growthR-qSA[j])*invSurvStep[j];
+      var w;
+      if (dynamic){
+        var wAnn=Math.min(0.95,Math.max(0,wAnnual[j]*(1+inp.beta*(r-c))));
+        w=freq===1?wAnn:1-Math.exp(dt*Math.log1p(-wAnn));
+      } else w=wStatic[j];
+      var exitProb=prob*(1-qAct)*w;
+      if (j===steps-1) exitProb+=prob*(1-qAct)*(1-w);
+      cost+=pathDfs[j+1]*exitProb*(A-F);
+      prob=prob*(1-qAct)*(1-w);
+      if (prob<=0) break;
+    }
+    return cost;
+  }
+  var detCost=pathCost(fwd,dfs,inp.g,inp.guarantee,false);
+  var variants=[
+    {name:"기본 조건", g:inp.g, guarantee:inp.guarantee, dynamic:inp.dynamic, volScale:1},
+    {name:"최저보증이율 −0.5%p", g:inp.g-0.005, guarantee:true, dynamic:inp.dynamic, volScale:1},
+    {name:"최저보증이율 +0.5%p", g:inp.g+0.005, guarantee:true, dynamic:inp.dynamic, volScale:1},
+    {name:"금리 변동성 ×0.5", g:inp.g, guarantee:inp.guarantee, dynamic:inp.dynamic, volScale:0.5},
+    {name:"금리 변동성 ×1.5", g:inp.g, guarantee:inp.guarantee, dynamic:inp.dynamic, volScale:1.5},
+    {name:"보증 없음 (검증)", g:inp.g, guarantee:false, dynamic:inp.dynamic, volScale:1},
+    {name:inp.dynamic?"정적 해지율":"동적 해지율", g:inp.g, guarantee:inp.guarantee,
+     dynamic:!inp.dynamic, volScale:1}
+  ];
+  variants.forEach(function(vr){
+    vr.det=pathCost(fwd,dfs,vr.g,vr.guarantee,false);
+    vr.sum=0;
+  });
+  var thetaByVol={};
+  [0.5,1,1.5].forEach(function(vs){
+    var vol=inp.vol*vs, aa0=inp.meanRev, arr=[];
+    for (var j0=0;j0<steps;j0++){
+      var time0=j0*dt;
+      var conv=aa0>1e-6?(vol*vol/(2*aa0))*(1-Math.exp(-2*aa0*time0)):vol*vol*time0;
+      arr.push((fwd[j0+1]-fwd[j0])/dt+aa0*fwd[j0]+conv);
+    }
+    thetaByVol[String(vs)]=arr;
+  });
+  function ratePath(zs, sign, vol, thetaArr){
+    var rates=[], pathDfs=[1], r=fwd[0], df=1, aa=inp.meanRev;
+    var volStep=vol*Math.sqrt(dt);
+    for (var j=0;j<steps;j++){
+      rates.push(r);
+      var rNext=r+(thetaArr[j]-aa*r)*dt+volStep*sign*zs[j];
+      df*=Math.exp(-(r+rNext)/2*dt);
+      pathDfs.push(df);
+      r=rNext;
+    }
+    return {rates:rates, dfs:pathDfs};
+  }
+  var rng=mulberry32(20261130), spare=null;
+  function gauss(){
+    if (spare!==null){ var s0=spare; spare=null; return s0; }
+    var u=0,v2=0,s2=0;
+    do { u=rng()*2-1; v2=rng()*2-1; s2=u*u+v2*v2; } while (s2>=1||s2===0);
+    var mul=Math.sqrt(-2*Math.log(s2)/s2);
+    spare=v2*mul;
+    return u*mul;
+  }
+  var pairs=Math.floor(inp.scenarios/2), pairMeans=[];
+  for (var sIdx=0;sIdx<pairs;sIdx++){
+    var zs=[];
+    for (tt=0;tt<steps;tt++) zs.push(gauss());
+    var pairSum=0;
+    [1,-1].forEach(function(sign){
+      var paths={};
+      variants.forEach(function(vr){
+        var vk=String(vr.volScale);
+        if (!paths[vk]) paths[vk]=ratePath(zs,sign,inp.vol*vr.volScale,thetaByVol[vk]);
+        var cst=pathCost(paths[vk].rates,paths[vk].dfs,vr.g,vr.guarantee,vr.dynamic);
+        vr.sum+=cst;
+        if (vr===variants[0]) pairSum+=cst;
+      });
+    });
+    pairMeans.push(pairSum/2);
+  }
+  var count=pairs*2;
+  variants.forEach(function(vr){
+    vr.stoch=vr.sum/count;
+    vr.tvog=vr.stoch-vr.det;
+  });
+  var meanPair=pairMeans.reduce(function(x,y){return x+y;},0)/Math.max(1,pairMeans.length);
+  var varPair=pairMeans.reduce(function(x,y){return x+(y-meanPair)*(y-meanPair);},0)/
+    Math.max(1,pairMeans.length-1);
+  var se=Math.sqrt(varPair/Math.max(1,pairMeans.length));
+  // 보증이 없으면(금리확정형) TVOG는 0으로 두고 CSM에서 차감하지 않는다. 모의 결과는 검증용으로만 남긴다.
+  var tvogApplied=inp.guarantee?variants[0].tvog:0;
+  var out={inp:inp,p:p,a:a,cf:cf,base:base,kind:kind,dfs:dfs,fwd:fwd,
+    belCurve:belCurve,pvPremCurve:pvPremCurve,detCost:detCost,
+    stochCost:variants[0].stoch,tvog:tvogApplied,tvogSim:variants[0].tvog,se:se,
+    variants:variants,scenarios:count,
+    belStoch:belCurve+tvogApplied};
+  tvogCache={key:key,val:out};
+  return out;
+}
+function renderTVOG(t){
+  $("tvG").disabled=$("tvGuarantee").value!=="on";
+  $("tvLapseBeta").disabled=$("tvDynLapse").value!=="dynamic";
+  var msg=$("tvErr"), tv=computeTVOG(t);
+  if (tv.error){
+    msg.textContent=tv.error; msg.className="cf-msg on";
+    $("tvSummary").innerHTML=""; $("tvChart").innerHTML=""; $("tvSens").innerHTML="";
+    $("tvCurveTbl").innerHTML=""; $("tvNote").textContent=""; $("tvContract").textContent="";
+    return;
+  }
+  msg.className="cf-msg"; msg.textContent="";
+  var p=tv.p, inp=tv.inp;
+  var prodName={endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  var kindName={va:"변동성조정(VA) 곡선",lp:"유동성프리미엄(LP) 곡선",base:"기본 무위험 곡선"}[inp.kind];
+  setParas($("tvContract"), "현재 계약은 "+prodName+" · "+p.x+"세 가입 · 보험기간 "+p.n+
+    "년 · 납입기간 "+p.m+"년 · "+freqName(p.freq)+" · 가입금액 "+fmt(p.SA,0)+"원 · "+premDesc(tv.cf)+"입니다.");
+  function pct(v,dec){ return v===null||v===undefined?"—":fmt(v*100,dec===undefined?2:dec)+"%"; }
+  var raMethod=$("pfRaMethod").value, raAmt, raLabel;
+  if (raMethod==="shock"){
+    var sh=computeShockRA(t,null,tv.tvog);
+    raAmt=sh.error?null:sh.ra; raLabel="충격방식 RA";
+  } else {
+    raAmt=tv.a.ra*(tv.base.pvBen+tv.base.pvExp); raLabel="현가비례 RA";
+  }
+  var csmWith=raAmt===null?null:Math.max(0,-tv.belCurve-raAmt-tv.tvog);
+  var csmWithout=raAmt===null?null:Math.max(0,-tv.belCurve-raAmt);
+  var lossWith=raAmt===null?null:Math.max(0,tv.belCurve+raAmt+tv.tvog);
+  var items=[
+    ["TVOG (보증 시간가치)","확률론 − 결정론 보증비용",fmt(tv.tvog,0)+"원",
+      inp.guarantee?"가입금액의 "+pct(p.SA>0?tv.tvog/p.SA:null)+" · 표준오차 ±"+fmt(tv.se,0)+"원"
+        :"보증 없음 · 금리확정형은 0으로 둠"],
+    ["확률론 보증비용 현가",fmt(tv.scenarios,0)+"개 시나리오 평균",fmt(tv.stochCost,0)+"원",
+      inp.guarantee?"최저보증이율 "+pct(inp.g)+" 적용":"보증 없음"],
+    ["결정론 보증비용 현가","선도금리 기준",fmt(tv.detCost,0)+"원",
+      tv.detCost<0?"스프레드 이익이 더 큼":"내재 보증비용"],
+    ["BEL (곡선 할인, 결정론)",kindName+" · 3단계 현금흐름과 동일",fmt(tv.belCurve,0)+"원",
+      tv.belCurve<0?"순유입 (이익)":"순유출 (손실)"],
+    ["BEL + TVOG (확률론)","결정론 BEL + TVOG",fmt(tv.belStoch,0)+"원",
+      "PV(보험료, 곡선) "+fmt(tv.pvPremCurve,0)+"원"],
+    [raLabel,raMethod==="shock"?"4단계 위험조정":"RA율 × PV(보험금+사업비)",
+      raAmt===null?"계산 불가":fmt(raAmt,0)+"원","CSM 산출에 함께 차감"],
+    lossWith>0
+      ? ["손실요소 (곡선·TVOG 반영)","max(0, BEL+RA+TVOG)",fmt(lossWith,0)+"원","CSM 0원"]
+      : ["CSM (곡선·TVOG 반영)","max(0, −BEL−RA−TVOG)",
+         csmWith===null?"계산 불가":fmt(csmWith,0)+"원",
+         "TVOG 미반영 시 "+(csmWithout===null?"—":fmt(csmWithout,0)+"원")],
+    ["보증 없음 TVOG (검증)","같은 시나리오·보증만 해제",
+      fmt(tv.variants[5].tvog,0)+"원","0에 가까울수록 모형이 맞음"]
+  ];
+  $("tvSummary").innerHTML=items.map(function(it){
+    return '<div class="res"><div class="name">'+it[0]+'</div><div class="sym">'+it[1]+
+      '</div><div class="val" style="font-size:1rem">'+it[2]+'</div><div class="note">'+it[3]+'</div></div>';
+  }).join("");
+  setParas($("tvNote"), inp.guarantee
+    ? "「보증 있음」은 공시이율과 최저보증이율이 있는 상품을 가정한 참고 계산이며, 이 TVOG가 6단계 CSM에서 차감됩니다."
+    : ["전통형(금리확정형)은 이율보증 옵션이 없어 TVOG를 0으로 두고, 6단계 CSM에서도 차감하지 않습니다.",
+       "아래 민감도 표는 같은 시나리오로 돌린 참고·검증용 수치입니다."]);
+  // Spot 곡선 차트 (0~50년)
+  var W=520,H=250,padL=46,padR=12,padT=14,padB=28,maxT=50;
+  var spots=[],minY=1e9,maxY=-1e9;
+  for (var yr=0;yr<=maxT;yr++){
+    var sp=curveSpot(inp.kind,yr); spots.push(sp);
+    minY=Math.min(minY,sp,inp.guarantee?inp.g:sp);
+    maxY=Math.max(maxY,sp,inp.guarantee?inp.g:sp);
+  }
+  var padY=Math.max(0.002,(maxY-minY)*0.15); minY-=padY; maxY+=padY;
+  function X(k){ return padL+k/maxT*(W-padL-padR); }
+  function Y(val){ return padT+(1-(val-minY)/(maxY-minY))*(H-padT-padB); }
+  var grid="",lp="";
+  [0,0.5,1].forEach(function(f){
+    var val=minY+(maxY-minY)*f, y=Y(val);
+    grid+='<line x1="'+padL+'" y1="'+y+'" x2="'+(W-padR)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+(padL-5)+'" y="'+(y+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+
+      fmt(val*100,1)+'%</text>';
+  });
+  spots.forEach(function(sp2,idx){ lp+=(lp?"L":"M")+X(idx).toFixed(1)+" "+Y(sp2).toFixed(1)+" "; });
+  var xticks="";
+  [0,10,20,30,40,50].forEach(function(k){
+    xticks+='<text x="'+X(k)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+k+'년</text>';
+  });
+  $("tvChart").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="만기별 Spot 금리 곡선과 최저보증이율">'+
+    grid+xticks+
+    (inp.guarantee?'<line x1="'+padL+'" y1="'+Y(inp.g)+'" x2="'+(W-padR)+'" y2="'+Y(inp.g)+
+      '" stroke="var(--red)" stroke-width="1.6" stroke-dasharray="5 4"/>':"")+
+    '<path d="'+lp+'" fill="none" stroke="var(--teal)" stroke-width="2.2"/></svg>';
+  // 민감도 표
+  var sens="<thead><tr><th>조건</th><th>결정론 비용</th><th>확률론 비용</th><th>TVOG</th><th>가입금액 대비</th></tr></thead><tbody>";
+  tv.variants.forEach(function(vr,idx){
+    sens+="<tr><td>"+(idx===0?"<b>"+vr.name+"</b>":vr.name)+"</td><td>"+manwon(vr.det)+
+      "</td><td>"+manwon(vr.stoch)+"</td><td class=\""+(vr.tvog<0?"pos":"neg")+"\">"+
+      (idx===0?"<b>"+manwon(vr.tvog)+"</b>":manwon(vr.tvog))+"</td><td>"+
+      pct(p.SA>0?vr.tvog/p.SA:null)+"</td></tr>";
+  });
+  $("tvSens").innerHTML=sens+"</tbody>";
+  // 만기별 곡선 표
+  var html="<thead><tr><th>만기</th><th>Spot (기본)</th><th>Spot (LP)</th><th>Spot (VA)</th>"+
+    "<th>1년 선도금리</th><th>할인계수</th></tr></thead><tbody>";
+  [1,2,3,5,7,10,15,20,30,40,50].forEach(function(k){
+    var fwd1=-Math.log(curveDF(inp.kind,k)/curveDF(inp.kind,k-1));
+    html+="<tr><td>"+k+"년</td><td>"+pct(curveSpot("base",k))+"</td><td>"+
+      pct(curveSpot("lp",k))+"</td><td>"+pct(curveSpot("va",k))+"</td><td>"+
+      pct(Math.exp(fwd1)-1)+"</td><td>"+fmt(curveDF(inp.kind,k),6)+"</td></tr>";
+  });
+  $("tvCurveTbl").innerHTML=html+"</tbody>";
+}
+/* 금감원 .xlsm/.xlsx 파일에서 금리기간구조 읽기 (브라우저 안에서만 처리) */
+function xmlUnescape(s){
+  return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
+    .replace(/&apos;/g,"'").replace(/&#(\d+);/g,function(m,c){return String.fromCharCode(+c);})
+    .replace(/&amp;/g,"&");
+}
+function colIndexFromRef(ref){
+  var letters=/^[A-Z]+/.exec(ref)[0], idx=0;
+  for (var i=0;i<letters.length;i++) idx=idx*26+(letters.charCodeAt(i)-64);
+  return idx-1;
+}
+function parseSharedStrings(xml){
+  var out=[], m, re=/<si>([\s\S]*?)<\/si>/g;
+  while ((m=re.exec(xml))!==null){
+    var texts=[], tm, tre=/<t[^>]*>([\s\S]*?)<\/t>/g;
+    while ((tm=tre.exec(m[1]))!==null) texts.push(xmlUnescape(tm[1]));
+    out.push(texts.join(""));
+  }
+  return out;
+}
+function parseSheetRows(xml, shared){
+  var rows={}, m, re=/<row[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
+  while ((m=re.exec(xml))!==null){
+    var rowNum=parseInt(m[1],10), cells={}, cm;
+    var cre=/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    while ((cm=cre.exec(m[2]))!==null){
+      var attrs=cm[1], inner=cm[2]||"";
+      var refM=/\br="([A-Z]+\d+)"/.exec(attrs);
+      if (!refM) continue;
+      var typeM=/\bt="([^"]+)"/.exec(attrs), type=typeM?typeM[1]:"n";
+      var val=null, vm=/<v>([\s\S]*?)<\/v>/.exec(inner);
+      if (type==="s" && vm) val=shared[parseInt(vm[1],10)];
+      else if (type==="inlineStr"){
+        var texts=[], tm, tre=/<t[^>]*>([\s\S]*?)<\/t>/g;
+        while ((tm=tre.exec(inner))!==null) texts.push(xmlUnescape(tm[1]));
+        val=texts.join("");
+      } else if (vm){
+        var num=parseFloat(vm[1]);
+        val=isFinite(num)?num:xmlUnescape(vm[1]);
+      }
+      if (val!==null && val!==undefined) cells[colIndexFromRef(refM[1])]=val;
+    }
+    rows[rowNum]=cells;
+  }
+  return rows;
+}
+function extractCurveFromRows(rows){
+  var headerRow=null, tenorCol=null;
+  Object.keys(rows).forEach(function(rk){
+    var cells=rows[rk];
+    Object.keys(cells).forEach(function(ck){
+      var c=parseInt(ck,10);
+      if (cells[c]==="Tenor(년)" && cells[c+1]==="Tenor(월)" && headerRow===null){
+        headerRow=parseInt(rk,10); tenorCol=c;
+      }
+    });
+  });
+  if (headerRow===null) return null;
+  var spotCols=[];
+  Object.keys(rows[headerRow]).forEach(function(ck){
+    var c=parseInt(ck,10);
+    if (c>tenorCol && rows[headerRow][c]==="Spot(Discrete)") spotCols.push(c);
+  });
+  spotCols.sort(function(x,y){return x-y;});
+  if (spotCols.length<4) return null;
+  // Spot 열 순서: 자산평가용, 기본 무위험, 유동성프리미엄(LP), 변동성조정(VA), 금리충격…
+  var cols={base:spotCols[1], lp:spotCols[2], va:spotCols[3]};
+  var curve={base:[],lp:[],va:[]}, found=0;
+  Object.keys(rows).forEach(function(rk){
+    if (parseInt(rk,10)<=headerRow) return;
+    var cells=rows[rk], tenor=cells[tenorCol];
+    if (typeof tenor!=="number" || Math.abs(tenor-Math.round(tenor))>0.01) return;
+    var yr=Math.round(tenor);
+    if (yr<0||yr>120) return;
+    ["base","lp","va"].forEach(function(k){
+      if (typeof cells[cols[k]]==="number") curve[k][yr]=cells[cols[k]];
+    });
+    if (typeof cells[cols.va]==="number") found++;
+  });
+  if (found<30 || typeof curve.va[1]!=="number" || curve.va[1]<-0.05 || curve.va[1]>0.3)
+    return null;
+  ["base","lp","va"].forEach(function(k){
+    var last=curve[k][0]||0;
+    for (var yr=0;yr<curve[k].length;yr++){
+      if (typeof curve[k][yr]==="number") last=curve[k][yr];
+      else curve[k][yr]=last;
+    }
+  });
+  var dateStr="";
+  Object.keys(rows).forEach(function(rk){
+    if (parseInt(rk,10)>=headerRow || dateStr) return;
+    var cells=rows[rk];
+    Object.keys(cells).forEach(function(ck){
+      var c=parseInt(ck,10);
+      if (cells[c]==="산출시점"){
+        for (var cc=c+1;cc<c+12 && !dateStr;cc++){
+          if (typeof cells[cc]==="number" && cells[cc]>20000 && cells[cc]<80000){
+            var d=new Date(Date.UTC(1899,11,30)+Math.round(cells[cc])*86400000);
+            dateStr=d.getUTCFullYear()+"-"+
+              String(d.getUTCMonth()+1).padStart(2,"0")+"-"+
+              String(d.getUTCDate()).padStart(2,"0");
+          }
+        }
+      }
+    });
+  });
+  curve.date=dateStr;
+  return curve;
+}
+function unzipEntries(buf){
+  var view=new DataView(buf), len=buf.byteLength, eocd=-1;
+  for (var i=len-22;i>=Math.max(0,len-66000);i--){
+    if (view.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
+  if (eocd<0) throw new Error("zip 구조를 찾지 못했습니다.");
+  var count=view.getUint16(eocd+10,true), cdOff=view.getUint32(eocd+16,true);
+  var entries={}, pos=cdOff, dec=new TextDecoder("utf-8");
+  for (var e=0;e<count;e++){
+    if (view.getUint32(pos,true)!==0x02014b50) break;
+    var method=view.getUint16(pos+10,true);
+    var compSize=view.getUint32(pos+20,true);
+    var nameLen=view.getUint16(pos+28,true);
+    var extraLen=view.getUint16(pos+30,true);
+    var commentLen=view.getUint16(pos+32,true);
+    var localOff=view.getUint32(pos+42,true);
+    var name=dec.decode(new Uint8Array(buf,pos+46,nameLen));
+    entries[name]={method:method,compSize:compSize,localOff:localOff};
+    pos+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+function readZipEntry(buf, entry){
+  var view=new DataView(buf), pos=entry.localOff;
+  if (view.getUint32(pos,true)!==0x04034b50) return Promise.reject(new Error("파일 구조 오류"));
+  var nameLen=view.getUint16(pos+26,true), extraLen=view.getUint16(pos+28,true);
+  var start=pos+30+nameLen+extraLen;
+  var comp=buf.slice(start,start+entry.compSize);
+  if (entry.method===0) return Promise.resolve(comp);
+  if (entry.method!==8) return Promise.reject(new Error("지원하지 않는 압축 방식입니다."));
+  if (typeof DecompressionStream==="undefined")
+    return Promise.reject(new Error("이 브라우저는 파일 압축 해제를 지원하지 않습니다."));
+  var stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Response(stream).arrayBuffer();
+}
+function parseFssFile(buf, fileName){
+  var entries=unzipEntries(buf), dec=new TextDecoder("utf-8");
+  function entryText(name){
+    if (!entries[name]) return Promise.resolve("");
+    return readZipEntry(buf,entries[name]).then(function(b){ return dec.decode(b); });
+  }
+  return Promise.all([entryText("xl/workbook.xml"),
+    entryText("xl/_rels/workbook.xml.rels"),
+    entryText("xl/sharedStrings.xml")]).then(function(parts){
+    var wbXml=parts[0], relsXml=parts[1], shared=parseSharedStrings(parts[2]);
+    var rels={}, rm, rre=/<Relationship\s+([^>]*?)\/>/g;
+    while ((rm=rre.exec(relsXml))!==null){
+      var idM=/\bId="([^"]+)"/.exec(rm[1]), tgM=/\bTarget="([^"]+)"/.exec(rm[1]);
+      if (idM&&tgM) rels[idM[1]]=tgM[1];
+    }
+    var sheets=[], sm, sre=/<sheet\s+([^>]*?)\/>/g;
+    while ((sm=sre.exec(wbXml))!==null){
+      var nameM=/\bname="([^"]+)"/.exec(sm[1]);
+      var ridM=/\br:id="([^"]+)"/.exec(sm[1]);
+      if (nameM&&ridM&&rels[ridM[1]]){
+        var target=rels[ridM[1]].replace(/^\//,"");
+        if (target.indexOf("xl/")!==0) target="xl/"+target;
+        sheets.push({name:xmlUnescape(nameM[1]), path:target});
+      }
+    }
+    if (!sheets.length){
+      Object.keys(entries).forEach(function(name){
+        if (/^xl\/worksheets\/sheet\d+\.xml$/.test(name))
+          sheets.push({name:name,path:name});
+      });
+    }
+    var chain=Promise.resolve(null);
+    sheets.forEach(function(sh){
+      chain=chain.then(function(found){
+        if (found) return found;
+        return entryText(sh.path).then(function(xml){
+          if (!xml) return null;
+          var curve=extractCurveFromRows(parseSheetRows(xml,shared));
+          if (curve) curve.sheetName=sh.name;
+          return curve;
+        });
+      });
+    });
+    return chain.then(function(curve){
+      if (!curve) throw new Error("금리기간구조 표(Tenor·Spot 열)를 찾지 못했습니다. 금감원 할인율 파일인지 확인해 주세요.");
+      curve.label=fileName;
+      if (!curve.date) curve.date="파일에서 확인 못 함";
+      return curve;
+    });
+  });
+}
+
+/* ---------- 산출방법서 ---------- */
+function escHtml(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+function pctStr(v,dec){ return fmt(v*100,dec===undefined?2:dec)+"%"; }
+function docPrepare(t){
+  var cf = computeCashflow(t);
+  if (cf.error) return {error:cf.error};
+  var p = cf.p;
+  var prodName = {endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  var name = $("docName").value.trim() || prodName;
+  var rx = rowAt(t,p.x), rxn = rowAt(t,p.x+p.n), rxm = rowAt(t,p.x+p.m);
+  var deathDesc = p.freq===12 ? "사망한 달의 월말에 보험가입금액 지급"
+    : "사망한 해의 연말에 보험가입금액 지급";
+  var benefitDesc = p.product==="endow"
+    ? deathDesc + "; 보험기간 만기까지 생존하면 만기보험금으로 보험가입금액 지급"
+    : p.product==="term"
+    ? deathDesc + "; 만기 생존 시 지급금 없음"
+    : deathDesc + " (종신 보장)";
+  var today = new Date();
+  var dateStr = today.getFullYear()+"년 "+(today.getMonth()+1)+"월 "+today.getDate()+"일";
+  var eff = $("docDate").value;
+  var effStr = dateStr;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(eff)){
+    var ep = eff.split("-");
+    effStr = ep[0]+"년 "+parseInt(ep[1],10)+"월 "+parseInt(ep[2],10)+"일";
+  }
+  var company = $("docCompany").value.trim() || "○○생명보험주식회사";
+  var titleName = $("docName").value.trim() ? name : "무배당 "+prodName;
+  var pf = computeProfit(t);
+  return {cf:cf,p:p,prodName:prodName,name:name,titleName:titleName,company:company,
+    pf:(pf && !pf.error)?pf:null,
+    rx:rx,rxn:rxn,rxm:rxm,
+    benefitDesc:benefitDesc,dateStr:dateStr,effStr:effStr};
+}
+function docTotFormula(d, at){
+  // TOT# : 보험금 현가의 분자 (S × 기수 조합). at는 경과연수 기호 문자열
+  var p=d.p, a = at || "x";
+  if (p.product==="whole") return "TOT#<sub>"+a+"</sub> = S × M<sub>"+a+"</sub>";
+  if (p.product==="endow") return "TOT#<sub>"+a+"</sub> = S × (M<sub>"+a+"</sub> − M<sub>x+n</sub> + D<sub>x+n</sub>)";
+  return "TOT#<sub>"+a+"</sub> = S × (M<sub>"+a+"</sub> − M<sub>x+n</sub>)";
+}
+function buildDocHTML(t){
+  var d = docPrepare(t);
+  if (d.error) return "";
+  var p=d.p, pf=d.pf, monthly=p.freq===12;
+  function gridTable(head, rows){
+    return '<div class="tblwrap"><table class="grid"><thead><tr>'+
+      head.map(function(hh){return "<th>"+hh+"</th>";}).join("")+"</tr></thead><tbody>"+
+      rows.join("")+"</tbody></table></div>";
+  }
+  function ul(items){
+    return '<ul class="plain">'+items.map(function(s){return "<li>"+s+"</li>";}).join("")+"</ul>";
+  }
+  function formula(s){ return '<div class="doc-formula">'+s+"</div>"; }
+  var h = "";
+
+  /* 표지 : 실제 산출방법서와 같이 상품명 - 제목 - 상품명 */
+  h += '<p class="doc-company">'+escHtml(d.company)+"</p>";
+  h += '<p class="doc-title" style="margin:0 0 6px;font-weight:800">'+escHtml(d.titleName)+"</p>";
+  h += '<p class="doc-kind">보험료 및 해약환급금 산출방법서</p>';
+  h += '<p class="doc-title" style="font-weight:800">'+escHtml(d.titleName)+"</p>";
+  h += '<p class="doc-eff" style="margin-top:14px">시행일 : '+d.effStr+"</p>";
+  h += '<p class="doc-note">주) 이 문서는 자동 생성한 예시이며 실제 보험회사의 기초서류가 아닙니다. '+
+    "문서의 구성은 실제 산출방법서의 본문(1~5)과 별첨 1·2 구조를 따랐습니다.</p>";
+
+  /* 1. 보험료의 산출 */
+  h += "<h3>1. 보험료의 산출에 관한 사항</h3>";
+  h += "<h4>가. 시산보험료 산출에 관한 사항</h4>";
+  h += ul(['- (별첨2) “시산보험료 산출” 참조']);
+  h += "<h4>나. 수익성 분석에 관한 사항</h4>";
+  h += ul(['- 이 계산기의 3~6단계(현금흐름·위험조정·TVOG·수익성) 결과에 따름']);
+  h += "<h4>(1) 최적 기초율에 관한 사항</h4>";
+  if (pf && !pf.error){
+    var a=pf.a;
+    h += ul([
+      "◦ 최적위험률 : 예정위험률의 "+pctStr(a.mort,0),
+      "◦ 최적해지율 : 1차년도 "+pctStr(a.lapse1,1)+", 2차년도 이후 "+pctStr(a.lapse2,1),
+      "◦ 최적사업비율 : 예정사업비의 "+pctStr(a.exp,0),
+      "◦ 투자수익률 : "+escHtml(curveDesc(a))+"의 선도금리와 같게 둠",
+      "◦ 할인율 : "+escHtml(curveDesc(a)),
+      "◦ 기타비용(법인세율 등) : 반영하지 않음",
+      "◦ 지급여력(K-ICS) 요구자본 : 자본비용을 반영하지 않음",
+      "◦ 계약관리비용에 대한 인플레이션 : 반영하지 않음",
+      "◦ 판매물량 및 속성"
+    ]);
+  } else {
+    h += ul(["◦ 최적위험률","◦ 최적해지율","◦ 최적사업비율","◦ 투자수익률","◦ 할인율",
+      "◦ 기타비용(법인세율 등)","◦ 지급여력(K-ICS) 요구자본",
+      "◦ 계약관리비용에 대한 인플레이션","◦ 판매물량 및 속성"]);
+  }
+  h += "<h4>(2) 목표수익률에 관한 사항</h4>";
+  h += ul(["◦ 수익성 지표 : 이익률(%) = 신계약 가치 / PV(수입보험료), 보험계약마진(CSM)"]);
+  h += formula("신계약 가치 = −BEL = PV(보험료) − PV(보험금·해약환급금·만기보험금) − PV(사업비)");
+  h += formula("CSM = Max{ −BEL − RA − TVOG , 0 }");
+  h += "<p>주)</p>";
+  h += ul([
+    "- PV : 최적 기초율로 만든 "+(monthly?"월별":"연도별")+" 기대 현금흐름을 위 할인율 곡선으로 할인한 현가",
+    monthly?"- 보험료와 사업비는 매월 초, 보험금과 해약환급금은 매월 말 발생으로 봄":"- 보험료와 사업비는 연초, 보험금과 해약환급금은 연말 발생으로 봄",
+    "- BEL : 최선추정부채, RA : 위험조정, TVOG : 보증의 시간가치(이율보증이 없으면 0)",
+    "- 법인세와 자본비용은 반영하지 않음"
+  ]);
+  if (pf && !pf.error)
+    h += '<p class="doc-note">주) 위 최적 기초율은 입력한 가정이다.</p>';
+  h += "<h4>다. 최종 영업보험료 결정</h4>";
+  h += "<p>시산보험료에 대하여 최적기초율을 통한 수익성 분석 결과가 상품수익성 목표에 부합하여 "+
+    "최종 영업보험료로 결정함</p>";
+
+  /* 2. 계약자적립액 */
+  h += "<h3>2. 계약자적립액 계산에 관한 사항</h3>";
+  h += "<h4>가. 기초율 및 계산기수에 관한 사항</h4>";
+  h += "<p>(1) 기초율</p>";
+  h += ul(['- (별첨1) “기초율 적용내역”에 따름']);
+  h += "<p>(2) 계산기수</p>";
+  h += ul(['- (별첨2) “시산보험료 산출”의 정의에 따름']);
+  h += "<h4>나. 보험년도말 계약자적립액</h4>";
+  h += "<p>(1) 납입중 (t ≤ m)</p>";
+  h += formula("<sub>t</sub>V<sub>x</sub> = [ TOT#<sub>x+t</sub> − P × (N<sub>x+t</sub> − N<sub>x+m</sub>) ] / D<sub>x+t</sub>");
+  h += "<p>(2) 납입후 (t &gt; m)</p>";
+  h += formula("<sub>t</sub>V<sub>x</sub> = TOT#<sub>x+t</sub> / D<sub>x+t</sub>");
+  h += "<p>주) ① N<sub>x+t</sub> − N<sub>x+m</sub>이 음수인 경우에는 0으로 한다.</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;② "+docTotFormula(d,"x+t")+
+    "이며, P는 (별첨2) 5. 나.의 순보험료이다. t는 경과연수이다.</p>";
+  if (monthly)
+    h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;③ 월납인 경우 P는 월납 순보험료이고, 위 식의 "+
+      "TOT#<sub>x+t</sub>/D<sub>x+t</sub> 대신 월말 지급 기준 미래 급부 현가를, "+
+      "(N<sub>x+t</sub> − N<sub>x+m</sub>)/D<sub>x+t</sub> 대신 남은 납입기간의 월납 연금현가 "+
+      "ä<sub>x+t:m−t</sub><sup>(12)</sup>를 써서 매월 말 계약자적립액을 산출한다.</p>";
+  h += "<h4>다. 회계연도말 계약자적립액</h4>";
+  h += "<p>(1) 보험료 적립금</p>";
+  h += formula("<sub>t+θ/12</sub>V<sub>x</sub> = <sub>t</sub>V<sub>x</sub> + (θ/12) × "+
+    "(<sub>t+1</sub>V<sub>x</sub> − <sub>t</sub>V<sub>x</sub>)");
+  h += "<p>다만, 보험료납입이 완료된 계약의 경우에는 회계연도말 보험료적립금을 다음과 같이 "+
+    "일별 기간경과에 따라 산출한다.</p>";
+  h += formula("<sub>t+d/365</sub>V<sub>x</sub> = <sub>t</sub>V<sub>x</sub> + (d/365) × "+
+    "(<sub>t+1</sub>V<sub>x</sub> − <sub>t</sub>V<sub>x</sub>)");
+  h += "<p>(2) 미경과보험료 : 없음</p>";
+
+  /* 3. 해약환급금 */
+  h += "<h3>3. 해약환급금의 계산에 관한 사항</h3>";
+  h += "<h4>가. 기초율 및 계산기수에 관한 사항</h4>";
+  h += "<p>(1) 기초율</p>";
+  h += ul(['- (별첨1) “기초율 적용내역”에 따름']);
+  h += "<p>(2) 계산기수</p>";
+  h += ul(['- (별첨2) “시산보험료 산출”의 정의에 따름']);
+  h += "<h4>나. 해약환급금의 계산</h4>";
+  if (p.amort>0){
+    h += formula("<sub>t</sub>W<sub>x</sub> = Max{ <sub>t</sub>V<sub>x</sub> − "+
+      "(("+p.amort+" − t) / "+p.amort+") × 계약체결비용 , 0 }");
+    h += "<p>주) ① t ≥ "+p.amort+"일 때 (("+p.amort+" − t) / "+p.amort+") × 계약체결비용 = 0으로 함.</p>";
+  } else {
+    h += formula("<sub>t</sub>W<sub>x</sub> = Max{ <sub>t</sub>V<sub>x</sub> , 0 }");
+    h += "<p>주) ① 해약공제액은 두지 않는다.</p>";
+  }
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;② x : 피보험자 가입나이, m : 납입기간, "+
+    "m′ : 보험료 납입주기(연납:1, 월납:12 중 이 문서에서는 "+freqName(p.freq)+" m′="+p.freq+
+    "), t : 납입 경과연수, S : 보험가입금액</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;③ 계약체결비용 : (별첨1) “기초율 적용내역”에서 정한 "+
+    "α<sub>1</sub>×S + α<sub>2</sub>×m′G + α<sub>3</sub>×P<sup>기준</sup> "+
+    "(G는 (별첨2) 5. 다.의 영업보험료, P<sup>기준</sup>는 (별첨2) 5. 가.의 기준연납순보험료). "+
+    "해약공제기간은 납입기간이 7년 이상인 경우 7년, 7년 미만인 경우 납입기간으로 하며, "+
+    "해약공제액은 계약체결비용을 해약공제기간에 걸쳐 균등 상각한 미상각 잔액으로 한다.</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;④ <sub>t</sub>V<sub>x</sub> : t보험년도말 "+
+    "계약자적립액(보험료적립금)</p>";
+
+  /* 4 · 5 */
+  h += "<h3>4. 보험가입금액, 보험종목 또는 납입기간 등을 변경할 때의 계산에 관한 사항</h3>";
+  h += "<h4>가. 보험가입금액의 감액</h4>";
+  h += "<p>보험가입금액을 감액할 때에는 감액된 부분은 해지된 것으로 보고 다음 공식에 준하여 "+
+    "산출된 금액을 계약자에게 지급한다.</p>";
+  h += formula("<sub>t</sub>W<sub>x</sub> × (S − S′) / S");
+  h += ul([
+    "<sub>t</sub>W<sub>x</sub> : 변경 전 계약에 대한 변경 당시의 해약환급금 해당액",
+    "S : 당초계약의 보험가입금액",
+    "S′ : 감액후의 보험가입금액"
+  ]);
+  h += "<h4>나. 보험종목, 보험료 납입기간 등의 변경</h4>";
+  h += ul(["- 보험종목, 납입기간, 보험기간, 납입주기의 변경은 취급하지 않는다."]);
+  h += "<h3>5. 기타 보험수리에 관한 사항</h3>";
+  h += "<p>가. 보험료를 선납할 때의 할인은 3개월분 이상의 보험료를 선납할 때에 한하여 계산하며 "+
+    "할인율은 평균공시이율로 계산한다. 다만, 최대 6개월분(당월분 제외)까지 선납이 가능하다.</p>";
+  h += "<p>나. 연체이자율<br>연체보험료에 대한 연체이자율은 연체기간의「평균공시이율+1%」로 한다.</p>";
+
+  /* 별첨 1 */
+  h += '<p class="annex annex-start">(별첨1)</p>';
+  h += '<p class="annex-title">기초율 적용내역</p>';
+  h += "<h3>1. 계약체결비용, 계약관리비용 및 수금비에 관한 사항</h3>";
+  h += "<p>(1) "+freqName(p.freq)+"</p>";
+  h += gridTable(["구분","","기준","사업비율"], [
+    "<tr><td>계약체결비용</td><td class=\"ctr\">α<sub>1</sub></td><td>보험가입금액</td>"+
+      '<td class="num">'+pctStr(p.a1)+"</td></tr>",
+    "<tr><td>계약체결비용</td><td class=\"ctr\">α<sub>2</sub></td><td>영업보험료(연환산)</td>"+
+      '<td class="num">'+pctStr(p.a2)+"</td></tr>",
+    "<tr><td>계약체결비용</td><td class=\"ctr\">α<sub>3</sub></td><td>기준연납순보험료</td>"+
+      '<td class="num">'+pctStr(p.a3)+"</td></tr>",
+    "<tr><td>계약관리비용<br>(유지관련비용)</td><td>납입중 (β<sub>1</sub>)</td><td>보험가입금액</td>"+
+      '<td class="num">'+pctStr(p.b1)+"</td></tr>",
+    "<tr><td>계약관리비용<br>(유지관련비용)</td><td>납입중 (β<sub>2</sub>)</td><td>영업보험료</td>"+
+      '<td class="num">'+pctStr(p.b2)+"</td></tr>",
+    "<tr><td>계약관리비용<br>(유지관련비용)</td><td>납입후 (β′)</td><td>보험가입금액</td>"+
+      '<td class="num">'+pctStr(p.bPost)+"</td></tr>",
+    "<tr><td>계약관리비용<br>(기타비용)</td><td></td><td>—</td>"+
+      '<td class="num">별도 없음</td></tr>',
+    "<tr><td>수금비</td><td class=\"ctr\">γ</td><td>영업보험료</td>"+
+      '<td class="num">'+pctStr(p.gamma)+"</td></tr>"
+  ]);
+  h += '<p class="doc-note">주) 기준연납순보험료(P<sup>기준</sup>) : (별첨2) “시산보험료 산출” 참조. '+
+    "계약체결비용은 가입 시 1회로 α<sub>1</sub>×보험가입금액 + α<sub>2</sub>×연환산 영업보험료"+
+    (monthly?"(월납 영업보험료×12)":"")+" + α<sub>3</sub>×기준연납순보험료이고, "+
+    (monthly
+      ? "계약관리비용은 납입중 매월 β<sub>1</sub>×보험가입금액/12 + β<sub>2</sub>×월납 영업보험료, "+
+        "납입후 매월 β′×보험가입금액/12를, 수금비(γ, 납입중)는 매월 γ×월납 영업보험료를 적용한다. "
+      : "계약관리비용(납입중 β<sub>1</sub>·β<sub>2</sub>, 납입후 β′)과 수금비(γ, 납입중)은 매년 연초에 적용한다. ")+
+    "사업비율의 수치는 입력한 가정이며 특정 회사의 예정사업비가 아니다.</p>";
+  h += "<h3>2. 이율 및 위험률에 관한 사항</h3>";
+  h += gridTable(["구분","적용"], [
+    "<tr><td>이율</td><td>- 연단위복리 "+pctStr(t.i)+", v = 1/(1+i) = "+fmt(1/(1+t.i),6)+
+      "</td></tr>",
+    "<tr><td>위험률</td><td>- 예정 사망률 (q<sub>x</sub>)<br>"+
+      escHtml(srcLabel())+"에 배율 "+Math.round(t.mult*100)+
+      "%를 곱한 값(1을 넘으면 1, 표 끝 나이의 1은 그대로)을 사용함</td></tr>"
+  ]);
+  if (!state.custom)
+    h += '<p class="doc-note">주) 국민생명표는 전 국민 사망률로서 보험 가입자 경험률인 경험생명표와 '+
+      "다르므로, 실제 상품의 예정위험률이 아니다.</p>";
+
+  /* 별첨 2 */
+  h += '<p class="annex annex-start">(별첨 2)</p>';
+  h += '<p class="annex-title">시산보험료 산출</p>';
+  h += "<h3>1. 위험률에 관한 사항</h3>";
+  h += ul(["- 예정 사망률 (q<sub>x</sub>)",
+    escHtml(srcLabel())+"에 배율 "+Math.round(t.mult*100)+"%를 곱한 값(1을 넘으면 1, 표 끝 나이의 1은 그대로)을 사용함"]);
+  h += "<h3>2. 이율(i)에 관한 사항</h3>";
+  h += ul(["- 연단위복리 "+pctStr(t.i)+", v = 1/(1+i) = "+fmt(1/(1+t.i),6)]);
+  h += "<h3>3. 보험금에 관한 사항</h3>";
+  h += ul(["- "+d.benefitDesc]);
+  h += "<h3>4. 계약체결비용, 계약관리비용 및 수금비에 관한 사항</h3>";
+  h += ul(['- (별첨1) “기초율 적용내역”에 따름']);
+  h += "<h3>5. 보험료 계산에 관한 사항</h3>";
+  h += "<h4>가. 기준연납순보험료</h4>";
+  h += formula("P<sup>기준</sup> = TOT#<sub>x</sub> / (N<sub>x</sub> − N<sub>x+"+d.cf.stdYears+"</sub>)");
+  h += "<p>주) 기준연납순보험료는 보험기간이 20년 이상이면(종신 포함) 20년납, 20년 미만이면 보험기간과 같은 기간으로 납입하는 연납 순보험료이다. 이 문서에서는 "+d.cf.stdYears+"년납이다.</p>";
+  if (monthly){
+    h += "<h4>나. 순보험료 (월납)</h4>";
+    h += formula("P = 보험금 현가(월말 지급) / ä<sub>x:m</sub><sup>(12)</sup>");
+    h += "<h4>다. 영업보험료 (월납)</h4>";
+    h += formula("G = [ 보험금 현가(월말 지급) + α<sub>1</sub>·S + α<sub>3</sub>·P<sup>기준</sup> "+
+      "+ (β<sub>1</sub>·S/12)·ä<sub>x:m</sub><sup>(12)</sup> "+
+      "+ (β′·S/12)·(ä<sub>x:n</sub><sup>(12)</sup> − ä<sub>x:m</sub><sup>(12)</sup>) ] / "+
+      "[ (1 − β<sub>2</sub> − γ)·ä<sub>x:m</sub><sup>(12)</sup> − 12α<sub>2</sub> ]");
+    h += "<p>주) ä<sub>x:m</sub><sup>(12)</sup> = Σ<sub>j=0</sub><sup>12m−1</sup> "+
+      "v<sup>j/12</sup>·<sub>j/12</sub>p<sub>x</sub>이며, 월 사망률은 "+
+      "1−(1−q<sub>x</sub>)<sup>1/12</sup>로 바꿔 생존확률을 산출한다. "+
+      "보험금 현가는 사망보험금을 사망한 달의 월말에 지급하는 기준이다.</p>";
+  } else {
+    h += "<h4>나. 순보험료 (연납)</h4>";
+    h += formula("P = TOT#<sub>x</sub> / (N<sub>x</sub> − N<sub>x+m</sub>)");
+    h += "<h4>다. 영업보험료 (연납)</h4>";
+    h += formula("G = [ TOT#<sub>x</sub> + (α<sub>1</sub>·S + α<sub>3</sub>·P<sup>기준</sup>)·D<sub>x</sub> "+
+      "+ β<sub>1</sub>·S·(N<sub>x</sub> − N<sub>x+m</sub>) + β′·S·(N<sub>x+m</sub> − N<sub>x+n</sub>) ] / "+
+      "[ (1 − β<sub>2</sub> − γ) × (N<sub>x</sub> − N<sub>x+m</sub>) − α<sub>2</sub>·D<sub>x</sub> ]");
+  }
+  h += "<p>주) ① x : 피보험자 가입나이, m : 보험료 납입기간, n : 보험기간"+
+    (p.product==="whole"?"(종신)":"")+", m′ : 보험료 납입주기(연납:1, 월납:12 중 이 문서에서는 "+
+    freqName(p.freq)+" m′="+p.freq+"), S : 보험가입금액, v = 1/(1+i)</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;② l<sub>x</sub> : 사망자를 제외한 피보험자 생존자수 "+
+    "(기준 생존자 l<sub>"+t.firstAge+"</sub> = "+fmt(t.radix,0)+"명, "+
+    "l<sub>x+1</sub> = l<sub>x</sub> × (1 − q<sub>x</sub>))</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;③ D<sub>x</sub> : l<sub>x</sub>의 현가, "+
+    "N<sub>x</sub> : D<sub>x</sub>의 누계 (D<sub>x</sub> = l<sub>x</sub>·v<sup>x</sup>, "+
+    "N<sub>x</sub> = Σ<sub>k≥x</sub> D<sub>k</sub>)</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;④ "+docTotFormula(d,"x")+
+    "이며, M<sub>x</sub>는 사망자수 현가(C<sub>x</sub>)의 누계이다 "+
+    "(C<sub>x</sub> = l<sub>x</sub>·q<sub>x</sub>·v<sup>x+1</sup>, "+
+    "M<sub>x</sub> = Σ<sub>k≥x</sub> C<sub>k</sub>).</p>";
+  h += "<p>&nbsp;&nbsp;&nbsp;&nbsp;⑤ 순보험료와 영업보험료는 보험가입금액 10만원당으로 계산하여 원 단위로 반올림한 뒤 "+
+    "(보험가입금액 ÷ 10만원)을 곱한다. 영업보험료 산식과 계약자적립액 산식에 들어가는 순보험료와 "+
+    "기준연납순보험료는 반올림 전 값을 쓴다.</p>";
+  if (t.truncated)
+    h += '<p class="doc-note">주) 이 표는 '+t.lastAge+"세에서 끊겨(절단) 그 이후는 산출에서 제외한다.</p>";
+  h += '<p class="doc-note" style="margin-top:26px">주) '+
+    (monthly?"보험료는 매월 초 납입, 사망보험금은 사망한 달의 월말 지급으로 가정하였고, "
+            :"보험료는 연초 납입, 사망보험금은 사망한 해의 연말 지급으로 가정하였고, ")+
+    "선납 및 연체 제도는 계산 모형에 "+
+    "반영하지 않았다. 실제 상품 산출에서는 기초서류와 관련 규정에 따른 위험률·사업비·계약자적립액 기준을 "+
+    "따로 확인하여야 한다.</p>";
+  h += '<p class="doc-note" style="text-align:right;margin-top:18px">작성일 : '+d.dateStr+"</p>";
+  return h;
+}
+function buildDocText(t){
+  var d = docPrepare(t);
+  if (d.error) return null;
+  var p=d.p, pf=d.pf, monthly=p.freq===12, L=[];
+  var totX = p.product==="whole" ? "TOT#x = S × Mx"
+    : p.product==="endow" ? "TOT#x = S × (Mx − M(x+n) + D(x+n))"
+    : "TOT#x = S × (Mx − M(x+n))";
+  var totXt = totX.replace(/TOT#x/g,"TOT#(x+t)").replace(/Mx/g,"M(x+t)");
+  L.push(d.company);
+  L.push("");
+  L.push(d.titleName);
+  L.push("보험료 및 해약환급금 산출방법서");
+  L.push(d.titleName);
+  L.push("");
+  L.push("시행일 : "+d.effStr);
+  L.push("");
+  L.push("주) 이 문서는 자동 생성한 예시이며 실제 보험회사의 기초서류가 아닙니다. "+
+    "문서의 구성은 실제 산출방법서의 본문(1~5)과 별첨 1·2 구조를 따랐습니다.");
+  L.push("");
+  L.push("1. 보험료의 산출에 관한 사항");
+  L.push("가. 시산보험료 산출에 관한 사항");
+  L.push("- (별첨2) “시산보험료 산출” 참조");
+  L.push("나. 수익성 분석에 관한 사항");
+  L.push("- 이 계산기의 3~6단계(현금흐름·위험조정·TVOG·수익성) 결과에 따름");
+  L.push("(1) 최적 기초율에 관한 사항");
+  if (pf && !pf.error){
+    var a=pf.a;
+    L.push("◦ 최적위험률 : 예정위험률의 "+pctStr(a.mort,0));
+    L.push("◦ 최적해지율 : 1차년도 "+pctStr(a.lapse1,1)+", 2차년도 이후 "+pctStr(a.lapse2,1));
+    L.push("◦ 최적사업비율 : 예정사업비의 "+pctStr(a.exp,0));
+    L.push("◦ 투자수익률 : "+curveDesc(a)+"의 선도금리와 같게 둠");
+    L.push("◦ 할인율 : "+curveDesc(a));
+    L.push("◦ 기타비용(법인세율 등) : 반영하지 않음");
+    L.push("◦ 지급여력(K-ICS) 요구자본 : 자본비용을 반영하지 않음");
+    L.push("◦ 계약관리비용에 대한 인플레이션 : 반영하지 않음");
+    L.push("◦ 판매물량 및 속성");
+  } else {
+    ["최적위험률","최적해지율","최적사업비율","투자수익률","할인율","기타비용(법인세율 등)",
+     "지급여력(K-ICS) 요구자본","계약관리비용에 대한 인플레이션","판매물량 및 속성"].forEach(function(s){
+      L.push("◦ "+s);
+    });
+  }
+  L.push("(2) 목표수익률에 관한 사항");
+  L.push("◦ 수익성 지표 : 이익률(%) = 신계약 가치 / PV(수입보험료), 보험계약마진(CSM)");
+  L.push("신계약 가치 = −BEL = PV(보험료) − PV(보험금·해약환급금·만기보험금) − PV(사업비)");
+  L.push("CSM = Max{ −BEL − RA − TVOG , 0 }");
+  L.push("주)");
+  L.push("- PV : 최적 기초율로 만든 "+(monthly?"월별":"연도별")+" 기대 현금흐름을 위 할인율 곡선으로 할인한 현가");
+  L.push(monthly?"- 보험료와 사업비는 매월 초, 보험금과 해약환급금은 매월 말 발생으로 봄":"- 보험료와 사업비는 연초, 보험금과 해약환급금은 연말 발생으로 봄");
+  L.push("- BEL : 최선추정부채, RA : 위험조정, TVOG : 보증의 시간가치(이율보증이 없으면 0)");
+  L.push("- 법인세와 자본비용은 반영하지 않음");
+  if (pf && !pf.error) L.push("주) 위 최적 기초율은 입력한 가정이다.");
+  L.push("다. 최종 영업보험료 결정");
+  L.push("시산보험료에 대하여 최적기초율을 통한 수익성 분석 결과가 상품수익성 목표에 부합하여 "+
+    "최종 영업보험료로 결정함");
+  L.push("");
+  L.push("2. 계약자적립액 계산에 관한 사항");
+  L.push("가. 기초율 및 계산기수에 관한 사항");
+  L.push("(1) 기초율");
+  L.push("- (별첨1) “기초율 적용내역”에 따름");
+  L.push("(2) 계산기수");
+  L.push("- (별첨2) “시산보험료 산출”의 정의에 따름");
+  L.push("나. 보험년도말 계약자적립액");
+  L.push("(1) 납입중 (t ≤ m)");
+  L.push("tVx = [ TOT#(x+t) − P × (N(x+t) − N(x+m)) ] / D(x+t)");
+  L.push("(2) 납입후 (t > m)");
+  L.push("tVx = TOT#(x+t) / D(x+t)");
+  L.push("주) ① N(x+t) − N(x+m)이 음수인 경우에는 0으로 한다.");
+  L.push("    ② "+totXt+"이며, P는 (별첨2) 5. 나.의 순보험료이다. t는 경과연수이다.");
+  if (monthly)
+    L.push("    ③ 월납인 경우 P는 월납 순보험료이고, 위 식의 TOT#(x+t)/D(x+t) 대신 월말 지급 기준 "+
+      "미래 급부 현가를, (N(x+t) − N(x+m))/D(x+t) 대신 남은 납입기간의 월납 연금현가 "+
+      "ä(x+t:m−t)^(12)를 써서 매월 말 계약자적립액을 산출한다.");
+  L.push("다. 회계연도말 계약자적립액");
+  L.push("(1) 보험료 적립금");
+  L.push("t+θ/12 Vx = tVx + (θ/12) × (t+1 Vx − tVx)");
+  L.push("다만, 보험료납입이 완료된 계약의 경우에는 회계연도말 보험료적립금을 다음과 같이 "+
+    "일별 기간경과에 따라 산출한다.");
+  L.push("t+d/365 Vx = tVx + (d/365) × (t+1 Vx − tVx)");
+  L.push("(2) 미경과보험료 : 없음");
+  L.push("");
+  L.push("3. 해약환급금의 계산에 관한 사항");
+  L.push("가. 기초율 및 계산기수에 관한 사항");
+  L.push("(1) 기초율");
+  L.push("- (별첨1) “기초율 적용내역”에 따름");
+  L.push("(2) 계산기수");
+  L.push("- (별첨2) “시산보험료 산출”의 정의에 따름");
+  L.push("나. 해약환급금의 계산");
+  if (p.amort>0){
+    L.push("tWx = Max{ tVx − (("+p.amort+" − t) / "+p.amort+") × 계약체결비용 , 0 }");
+    L.push("주) ① t ≥ "+p.amort+"일 때 (("+p.amort+" − t) / "+p.amort+") × 계약체결비용 = 0으로 함.");
+  } else {
+    L.push("tWx = Max{ tVx , 0 }");
+    L.push("주) ① 해약공제액은 두지 않는다.");
+  }
+  L.push("    ② x : 피보험자 가입나이, m : 납입기간, m′ : 보험료 납입주기(연납:1, 월납:12 중 "+
+    "이 문서에서는 "+freqName(p.freq)+" m′="+p.freq+"), t : 납입 경과연수, S : 보험가입금액");
+  L.push("    ③ 계약체결비용 : (별첨1) “기초율 적용내역”에서 정한 α1×S + α2×m′G + α3×P기준 "+
+    "(G는 (별첨2) 5. 다.의 영업보험료, P기준는 (별첨2) 5. 가.의 기준연납순보험료). "+
+    "해약공제기간은 납입기간이 7년 이상인 경우 7년, 7년 미만인 경우 납입기간으로 하며, "+
+    "해약공제액은 계약체결비용을 해약공제기간에 걸쳐 균등 상각한 미상각 잔액으로 한다.");
+  L.push("    ④ tVx : t보험년도말 계약자적립액(보험료적립금)");
+  L.push("");
+  L.push("4. 보험가입금액, 보험종목 또는 납입기간 등을 변경할 때의 계산에 관한 사항");
+  L.push("가. 보험가입금액의 감액");
+  L.push("보험가입금액을 감액할 때에는 감액된 부분은 해지된 것으로 보고 다음 공식에 준하여 "+
+    "산출된 금액을 계약자에게 지급한다.");
+  L.push("tWx × (S − S′) / S");
+  L.push("tWx : 변경 전 계약에 대한 변경 당시의 해약환급금 해당액");
+  L.push("S : 당초계약의 보험가입금액");
+  L.push("S′ : 감액후의 보험가입금액");
+  L.push("나. 보험종목, 보험료 납입기간 등의 변경");
+  L.push("- 보험종목, 납입기간, 보험기간, 납입주기의 변경은 취급하지 않는다.");
+  L.push("");
+  L.push("5. 기타 보험수리에 관한 사항");
+  L.push("가. 보험료를 선납할 때의 할인은 3개월분 이상의 보험료를 선납할 때에 한하여 계산하며 "+
+    "할인율은 평균공시이율로 계산한다. 다만, 최대 6개월분(당월분 제외)까지 선납이 가능하다.");
+  L.push("나. 연체이자율");
+  L.push("연체보험료에 대한 연체이자율은 연체기간의「평균공시이율+1%」로 한다.");
+  L.push("");
+  L.push("(별첨1)");
+  L.push("기초율 적용내역");
+  L.push("1. 계약체결비용, 계약관리비용 및 수금비에 관한 사항");
+  L.push("(1) "+freqName(p.freq));
+  L.push("구분 |  | 기준 | 사업비율");
+  L.push("계약체결비용 | α1 | 보험가입금액 | "+pctStr(p.a1));
+  L.push("계약체결비용 | α2 | 영업보험료(연환산) | "+pctStr(p.a2));
+  L.push("계약체결비용 | α3 | 기준연납순보험료 | "+pctStr(p.a3));
+  L.push("계약관리비용(유지관련비용) | 납입중 (β1) | 보험가입금액 | "+pctStr(p.b1));
+  L.push("계약관리비용(유지관련비용) | 납입중 (β2) | 영업보험료 | "+pctStr(p.b2));
+  L.push("계약관리비용(유지관련비용) | 납입후 (β′) | 보험가입금액 | "+pctStr(p.bPost));
+  L.push("계약관리비용(기타비용) |  | — | 별도 없음");
+  L.push("수금비 | γ | 영업보험료 | "+pctStr(p.gamma));
+  L.push("주) 기준연납순보험료(P기준) : (별첨2) “시산보험료 산출” 참조. 계약체결비용은 가입 시 1회로 "+
+    "α1×보험가입금액 + α2×연환산 영업보험료"+(monthly?"(월납 영업보험료×12)":"")+
+    " + α3×기준연납순보험료이고, "+
+    (monthly
+      ? "계약관리비용은 납입중 매월 β1×보험가입금액/12 + β2×월납 영업보험료, 납입후 매월 "+
+        "β′×보험가입금액/12를, 수금비(γ, 납입중)는 매월 γ×월납 영업보험료를 적용한다. "
+      : "계약관리비용(납입중 β1·β2, 납입후 β′)과 수금비(γ, 납입중)은 매년 연초에 적용한다. ")+
+    "사업비율의 수치는 입력한 "+
+    "가정이며 특정 회사의 예정사업비가 아니다.");
+  L.push("2. 이율 및 위험률에 관한 사항");
+  L.push("구분 | 적용");
+  L.push("이율 | - 연단위복리 "+pctStr(t.i)+", v = 1/(1+i) = "+fmt(1/(1+t.i),6));
+  L.push("위험률 | - 예정 사망률 (qx) "+srcLabel()+"에 배율 "+Math.round(t.mult*100)+
+    "%를 곱한 값(1을 넘으면 1, 표 끝 나이의 1은 그대로)을 사용함");
+  if (!state.custom)
+    L.push("주) 국민생명표는 전 국민 사망률로서 보험 가입자 경험률인 경험생명표와 다르므로, "+
+      "실제 상품의 예정위험률이 아니다.");
+  L.push("");
+  L.push("(별첨 2)");
+  L.push("시산보험료 산출");
+  L.push("1. 위험률에 관한 사항");
+  L.push("- 예정 사망률 (qx)");
+  L.push(srcLabel()+"에 배율 "+Math.round(t.mult*100)+"%를 곱한 값(1을 넘으면 1, 표 끝 나이의 1은 그대로)을 사용함");
+  L.push("2. 이율(i)에 관한 사항");
+  L.push("- 연단위복리 "+pctStr(t.i)+", v = 1/(1+i) = "+fmt(1/(1+t.i),6));
+  L.push("3. 보험금에 관한 사항");
+  L.push("- "+d.benefitDesc);
+  L.push("4. 계약체결비용, 계약관리비용 및 수금비에 관한 사항");
+  L.push("- (별첨1) “기초율 적용내역”에 따름");
+  L.push("5. 보험료 계산에 관한 사항");
+  L.push("가. 기준연납순보험료");
+  L.push("P기준 = TOT#x / (Nx − N(x+"+d.cf.stdYears+"))");
+  L.push("주) 기준연납순보험료는 보험기간이 20년 이상이면(종신 포함) 20년납, 20년 미만이면 보험기간과 같은 기간으로 납입하는 연납 순보험료이다. 이 문서에서는 "+d.cf.stdYears+"년납이다.");
+  if (monthly){
+    L.push("나. 순보험료 (월납)");
+    L.push("P = 보험금 현가(월말 지급) / ä(x:m)^(12)");
+    L.push("다. 영업보험료 (월납)");
+    L.push("G = [ 보험금 현가(월말 지급) + α1·S + α3·P기준 + (β1·S/12)·ä(x:m)^(12) "+
+      "+ (β′·S/12)·(ä(x:n)^(12) − ä(x:m)^(12)) ] / "+
+      "[ (1 − β2 − γ)·ä(x:m)^(12) − 12α2 ]");
+    L.push("주) ä(x:m)^(12) = Σ(j=0..12m−1) v^(j/12)·(j/12)px이며, 월 사망률은 "+
+      "1−(1−qx)^(1/12)로 바꿔 생존확률을 산출한다. 보험금 현가는 사망보험금을 사망한 달의 월말에 지급하는 기준이다.");
+  } else {
+    L.push("나. 순보험료 (연납)");
+    L.push("P = TOT#x / (Nx − N(x+m))");
+    L.push("다. 영업보험료 (연납)");
+    L.push("G = [ TOT#x + (α1·S + α3·P기준)·Dx + β1·S·(Nx − N(x+m)) + β′·S·(N(x+m) − N(x+n)) ] / "+
+      "[ (1 − β2 − γ) × (Nx − N(x+m)) − α2·Dx ]");
+  }
+  L.push("주) ① x : 피보험자 가입나이, m : 보험료 납입기간, n : 보험기간"+
+    (p.product==="whole"?"(종신)":"")+", m′ : 보험료 납입주기(연납:1, 월납:12 중 이 문서에서는 "+
+    freqName(p.freq)+" m′="+p.freq+"), S : 보험가입금액, v = 1/(1+i)");
+  L.push("    ② lx : 사망자를 제외한 피보험자 생존자수 (기준 생존자 l"+t.firstAge+" = "+
+    fmt(t.radix,0)+"명, l(x+1) = lx × (1 − qx))");
+  L.push("    ③ Dx : lx의 현가, Nx : Dx의 누계 (Dx = lx·v^x, Nx = Σ(k≥x) Dk)");
+  L.push("    ④ "+totX+"이며, Mx는 사망자수 현가(Cx)의 누계이다 "+
+    "(Cx = lx·qx·v^(x+1), Mx = Σ(k≥x) Ck).");
+  L.push("    ⑤ 순보험료와 영업보험료는 보험가입금액 10만원당으로 계산하여 원 단위로 반올림한 뒤 "+
+    "(보험가입금액 ÷ 10만원)을 곱한다. 영업보험료 산식과 계약자적립액 산식에 들어가는 순보험료와 "+
+    "기준연납순보험료는 반올림 전 값을 쓴다.");
+  if (t.truncated) L.push("주) 이 표는 "+t.lastAge+"세에서 끊겨(절단) 그 이후는 산출에서 제외한다.");
+  L.push("");
+  L.push("주) "+(monthly
+      ? "보험료는 매월 초 납입, 사망보험금은 사망한 달의 월말 지급으로 가정하였고, "
+      : "보험료는 연초 납입, 사망보험금은 사망한 해의 연말 지급으로 가정하였고, ")+
+    "선납 및 연체 제도는 계산 모형에 반영하지 않았다. 실제 상품 산출에서는 "+
+    "기초서류와 관련 규정에 따른 위험률·사업비·계약자적립액 기준을 따로 확인하여야 한다.");
+  L.push("");
+  L.push("작성일 : "+d.dateStr);
+  return L.join("\n");
+}
+function appliedPairs(t){
+  return basePairs().map(function(pr){
+    return [pr[0], pr[1]>=1 ? 1 : Math.min(1, pr[1]*t.mult)];
+  });
+}
+function buildPython(t){
+  var d = docPrepare(t);
+  if (d.error) return null;
+  var p=d.p, pairs=appliedPairs(t), L=[];
+  var freqTxt = p.freq===12 ? "월납" : "연납";
+  L.push("# -*- coding: utf-8 -*-");
+  L.push('"""'+d.name+' 보험료 및 해약환급금 산출방법서 재계산 코드');
+  L.push("위험률: "+srcLabel()+", 배율 "+Math.round(t.mult*100)+"% 적용값");
+  L.push("납입주기: "+freqTxt+" (연 "+p.freq+"회). 실행하면 "+freqTxt+" 보험료와 경과연수별 적립액·해약환급금을 출력합니다.");
+  L.push('"""');
+  L.push("");
+  L.push("QX = {");
+  for (var i=0;i<pairs.length;i+=6){
+    L.push("    "+pairs.slice(i,i+6).map(function(pr){
+      return pr[0]+": "+pr[1];
+    }).join(", ")+",");
+  }
+  L.push("}");
+  L.push('PRODUCT = "'+p.product+'"  # endow=양로, term=정기, whole=종신');
+  L.push("X, N_TERM, M_PAY = "+p.x+", "+p.n+", "+p.m);
+  L.push("FREQ = "+p.freq+"  # 납입주기: 연납 1, 월납 12");
+  L.push("SA = "+p.SA+"  # 보험가입금액");
+  L.push("I_RATE = "+t.i+"  # 예정이율");
+  L.push("A1, A2, A3 = "+p.a1+", "+p.a2+", "+p.a3+
+    "  # 계약체결비용율: 가입금액·영업보험료(연환산)·기준연납순보험료 대비");
+  L.push("B1, B2, B_POST = "+p.b1+", "+p.b2+", "+p.bPost+
+    "  # 계약관리비용율: 납입중 가입금액·영업보험료(매회), 납입후 가입금액 대비");
+  L.push("GAMMA = "+p.gamma+"  # 수금비율: 영업보험료(매회) 대비 (납입중)");
+  L.push("AMORT = min(7, M_PAY)  # 해약공제기간: 납입기간 7년 이상이면 7년, 미만이면 납입기간");
+  L.push("TRUNCATED = "+(t.truncated?"True":"False")+"  # 표가 마지막 나이에서 끊기는지");
+  L.push("");
+  L.push("v = 1 / (1 + I_RATE)");
+  L.push("ages = sorted(QX)");
+  L.push("lx, Dx, Cx = {}, {}, {}");
+  L.push("surv = 100000.0");
+  L.push("for age in ages:");
+  L.push("    d = surv * QX[age]");
+  L.push("    lx[age], Dx[age], Cx[age] = surv, v ** age * surv, v ** (age + 1) * d");
+  L.push("    surv -= d");
+  L.push("if QX[ages[-1]] >= 1:  # 마지막 나이 다음의 생존자 0인 줄");
+  L.push("    last = ages[-1] + 1");
+  L.push("    lx[last] = Dx[last] = Cx[last] = 0.0");
+  L.push("    ages = ages + [last]");
+  L.push("Nx, Mx = {}, {}");
+  L.push("n_sum = m_sum = 0.0");
+  L.push("for age in reversed(ages):");
+  L.push("    n_sum += Dx[age]; Nx[age] = n_sum");
+  L.push("    m_sum += Cx[age]; Mx[age] = m_sum");
+  L.push("");
+  L.push("# 기준연납순보험료: 보험기간 20년 이상(종신 포함)은 20년납, 미만은 보험기간 (연말 사망보험금 기준)");
+  L.push('if PRODUCT == "whole":');
+  L.push("    benefit_pv_annual = SA * Mx[X] / Dx[X]");
+  L.push('elif PRODUCT == "endow":');
+  L.push("    benefit_pv_annual = SA * (Mx[X] - Mx[X + N_TERM] + Dx[X + N_TERM]) / Dx[X]");
+  L.push("else:");
+  L.push("    benefit_pv_annual = SA * (Mx[X] - Mx[X + N_TERM]) / Dx[X]");
+  L.push("STD_YEARS = min(N_TERM, 20)");
+  L.push("ann_20 = (Nx[X] - Nx[min(X + STD_YEARS, ages[-1])]) / Dx[X]  # ä(x:STD_YEARS)");
+  L.push("std_p = benefit_pv_annual / ann_20");
+  L.push("terminal_reserve = SA * Mx[X + N_TERM] / Dx[X + N_TERM] if (PRODUCT == 'whole' and TRUNCATED and Dx[X + N_TERM] > 0) else 0.0");
+  L.push("");
+  L.push("def round_per_100k(amount):  # 가입금액 10만원당 원 단위 반올림 뒤 (가입금액÷10만원)을 곱한다");
+  L.push("    mul = SA / 100000");
+  L.push("    return float(int(int(amount / mul + 0.5) * mul + 0.5))");
+  L.push("");
+  L.push("# 납입주기 스텝 산출: 보험료는 스텝 초, 사망보험금은 스텝 말 지급");
+  L.push("# 월납이면 월 사망률 1-(1-qx)^(1/12)로 생존확률을 굴린다");
+  L.push("def price(freq):");
+  L.push("    steps, pay_steps, dt = N_TERM * freq, M_PAY * freq, 1 / freq");
+  L.push("    surv_p, q_step = [1.0], []");
+  L.push("    for j in range(steps):");
+  L.push("        q_ann = QX.get(X + j // freq, 1.0)");
+  L.push("        qs = q_ann if freq == 1 else 1 - (1 - q_ann) ** dt");
+  L.push("        q_step.append(qs)");
+  L.push("        surv_p.append(surv_p[-1] * (1 - qs))");
+  L.push("    disc = [v ** (j * dt) for j in range(steps + 1)]");
+  L.push("    benefit_suffix = [0.0] * (steps + 1)");
+  L.push("    ann_suffix = [0.0] * (steps + 1)");
+  L.push("    benefit_suffix[steps] = disc[steps] * surv_p[steps] * (SA if PRODUCT == 'endow' else terminal_reserve)");
+  L.push("    for k in range(steps - 1, -1, -1):");
+  L.push("        benefit_suffix[k] = benefit_suffix[k + 1] + disc[k + 1] * surv_p[k] * q_step[k] * SA");
+  L.push("        ann_suffix[k] = ann_suffix[k + 1] + (disc[k] * surv_p[k] if k < pay_steps else 0.0)");
+  L.push("    benefit_pv = benefit_suffix[0]");
+  L.push("    ann_pay = ann_suffix[0]");
+  L.push("    ann_term = sum(disc[k] * surv_p[k] for k in range(steps))");
+  L.push("    net_p = benefit_pv / ann_pay  # 반올림 전 값 (적립액·영업보험료 식에 사용)");
+  L.push("    gross_full = (benefit_pv + A1 * SA + A3 * std_p + (B1 * SA / freq) * ann_pay");
+  L.push("                  + (B_POST * SA / freq) * (ann_term - ann_pay)) / (ann_pay * (1 - B2 - GAMMA) - A2 * freq)");
+  L.push("    net_round = round_per_100k(net_p)");
+  L.push("    gross_p = round_per_100k(gross_full)");
+  L.push("    acq_cost = A1 * SA + A2 * freq * gross_p + A3 * std_p  # 계약체결비용 총액 (가입 시)");
+  L.push("    return locals()");
+  L.push("");
+  L.push("annual, monthly = price(1), price(12)");
+  L.push("sel = monthly if FREQ == 12 else annual");
+  L.push('print(f"보험금 현가 {sel[\'benefit_pv\']:,.0f}원, 연납 순보험료 {annual[\'net_round\']:,.0f}원, "');
+  L.push('      f"연납 영업보험료 {annual[\'gross_p\']:,.0f}원, 월납 순보험료 {monthly[\'net_round\']:,.0f}원, "');
+  L.push('      f"월납 영업보험료 {monthly[\'gross_p\']:,.0f}원, 기준연납순보험료 {round_per_100k(std_p):,.0f}원, "');
+  L.push('      f"계약체결비용 {sel[\'acq_cost\']:,.0f}원")');
+  L.push('print("경과연수  계약자적립액  해약공제액  해약환급금  환급률")');
+  L.push("for yr in range(N_TERM + 1):");
+  L.push("    k = yr * FREQ");
+  L.push("    if yr == N_TERM:");
+  L.push("        reserve = SA if PRODUCT == 'endow' else terminal_reserve");
+  L.push("    elif sel['surv_p'][k] > 0:");
+  L.push("        reserve = (sel['benefit_suffix'][k] - sel['net_p'] * sel['ann_suffix'][k]) / (sel['disc'][k] * sel['surv_p'][k])");
+  L.push("    else:");
+  L.push("        reserve = 0.0");
+  L.push("    if -1 < reserve < 0:");
+  L.push("        reserve = 0.0");
+  L.push("    charge = sel['acq_cost'] * max(0.0, 1 - yr / AMORT) if AMORT > 0 else 0.0");
+  L.push("    surrender = max(0.0, reserve - charge)");
+  L.push("    paid = sel['gross_p'] * min(k, M_PAY * FREQ)");
+  L.push('    rate = f"{surrender / paid * 100:.1f}%" if paid > 0 else "-"');
+  L.push('    print(f"{yr:>4}년  {reserve:>14,.0f}  {charge:>12,.0f}  {surrender:>12,.0f}  {rate}")');
+  return L.join("\n")+"\n";
+}
+function buildVBA(t){
+  var d = docPrepare(t);
+  if (d.error) return null;
+  var p=d.p, pairs=appliedPairs(t);
+  var minA=pairs[0][0], maxA=pairs[pairs.length-1][0], L=[];
+  var freqTxt = p.freq===12 ? "월납" : "연납";
+  L.push("' "+d.name+" 보험료 및 해약환급금 산출방법서 재계산 코드");
+  L.push("' 위험률: "+srcLabel()+", 배율 "+Math.round(t.mult*100)+"% 적용값");
+  L.push("' 납입주기: "+freqTxt+" (연 "+p.freq+"회)");
+  L.push("' 표준 모듈에 붙여넣고 ActuarialCalc를 실행하면 현재 시트에 표를 씁니다.");
+  L.push("Sub ActuarialCalc()");
+  L.push("    Dim q() As Double, lx() As Double, Dx() As Double, Cx() As Double");
+  L.push("    Dim Nx() As Double, Mx() As Double");
+  L.push("    ReDim q("+minA+" To "+(maxA+1)+"), lx("+minA+" To "+(maxA+1)+
+    "), Dx("+minA+" To "+(maxA+1)+")");
+  L.push("    ReDim Cx("+minA+" To "+(maxA+1)+"), Nx("+minA+" To "+(maxA+1)+
+    "), Mx("+minA+" To "+(maxA+1)+")");
+  pairs.forEach(function(pr){ L.push("    q("+pr[0]+") = "+pr[1]); });
+  L.push('    Dim product As String: product = "'+p.product+'" \' endow=양로, term=정기, whole=종신');
+  L.push("    Dim xAge As Long: xAge = "+p.x);
+  L.push("    Dim nTerm As Long: nTerm = "+p.n);
+  L.push("    Dim mPay As Long: mPay = "+p.m);
+  L.push("    Dim freq As Long: freq = "+p.freq+"  ' 납입주기: 연납 1, 월납 12");
+  L.push("    Dim saAmt As Double: saAmt = "+p.SA);
+  L.push("    Dim iRate As Double: iRate = "+t.i);
+  L.push("    Dim a1Rate As Double: a1Rate = "+p.a1+"  ' 계약체결비용 가입금액 대비");
+  L.push("    Dim a2Rate As Double: a2Rate = "+p.a2+"  ' 계약체결비용 영업보험료(연환산) 대비");
+  L.push("    Dim a3Rate As Double: a3Rate = "+p.a3+"  ' 계약체결비용 기준연납순보험료 대비");
+  L.push("    Dim b1Rate As Double: b1Rate = "+p.b1+"  ' 계약관리비용 납입중 가입금액 대비");
+  L.push("    Dim b2Rate As Double: b2Rate = "+p.b2+"  ' 계약관리비용 납입중 영업보험료(매회) 대비");
+  L.push("    Dim bPostRate As Double: bPostRate = "+p.bPost+"  ' 계약관리비용 납입후 가입금액 대비");
+  L.push("    Dim gammaRate As Double: gammaRate = "+p.gamma+"  ' 수금비 영업보험료(매회) 대비");
+  L.push("    Dim amortYrs As Double: amortYrs = Application.Min(7, mPay)  ' 해약공제기간");
+  L.push("    Dim v As Double: v = 1 / (1 + iRate)");
+  L.push("    Dim age As Long, surv As Double, dAmt As Double");
+  L.push("    surv = "+t.radix);
+  L.push("    For age = "+minA+" To "+maxA);
+  L.push("        dAmt = surv * q(age)");
+  L.push("        lx(age) = surv");
+  L.push("        Dx(age) = v ^ age * surv");
+  L.push("        Cx(age) = v ^ (age + 1) * dAmt");
+  L.push("        surv = surv - dAmt");
+  L.push("    Next age");
+  L.push("    Dim nSum As Double, mSum As Double");
+  L.push("    For age = "+maxA+" To "+minA+" Step -1");
+  L.push("        nSum = nSum + Dx(age): Nx(age) = nSum");
+  L.push("        mSum = mSum + Cx(age): Mx(age) = mSum");
+  L.push("    Next age");
+  L.push("    Dim endAge As Long: endAge = IIf(q("+maxA+") >= 1, "+(maxA+1)+", "+maxA+")");
+  L.push("    Dim benefitPVAnnual As Double, ann20 As Double, stdP As Double");
+  L.push("    If product = \"whole\" Then");
+  L.push("        benefitPVAnnual = saAmt * Mx(xAge) / Dx(xAge)");
+  L.push("    ElseIf product = \"endow\" Then");
+  L.push("        benefitPVAnnual = saAmt * (Mx(xAge) - Mx(xAge + nTerm) + Dx(xAge + nTerm)) / Dx(xAge)");
+  L.push("    Else");
+  L.push("        benefitPVAnnual = saAmt * (Mx(xAge) - Mx(xAge + nTerm)) / Dx(xAge)");
+  L.push("    End If");
+  L.push("    ann20 = (Nx(xAge) - Nx(Application.Min(xAge + Application.Min(nTerm, 20), endAge))) / Dx(xAge)");
+  L.push("    stdP = benefitPVAnnual / ann20  ' 기준연납순보험료: 보험기간 20년 이상은 20년납, 미만은 보험기간");
+  L.push("    Dim terminalReserve As Double: terminalReserve = 0");
+  L.push("    If product = \"whole\" And q("+maxA+") < 1 And Dx(xAge + nTerm) > 0 Then");
+  L.push("        terminalReserve = saAmt * Mx(xAge + nTerm) / Dx(xAge + nTerm)");
+  L.push("    End If");
+  L.push("    ' 납입주기 스텝 산출 (연납/월납 모두): 보험료 스텝 초, 사망보험금 스텝 말");
+  L.push("    Dim netP(1 To 2) As Double, grossP(1 To 2) As Double, acqCost(1 To 2) As Double");
+  L.push("    Dim netPRound(1 To 2) As Double, grossFull As Double");
+  L.push("    Dim unitMul As Double: unitMul = saAmt / 100000  ' 가입금액 10만원당 반올림 뒤 곱하는 배수");
+  L.push("    Dim benefitPV(1 To 2) As Double");
+  L.push("    Dim survP() As Double, qStep() As Double, discF() As Double");
+  L.push("    Dim benefitSuffix() As Double, annSuffix() As Double");
+  L.push("    Dim fi As Long, f As Long, steps As Long, paySteps As Long, dt As Double");
+  L.push("    Dim j As Long, k As Long, qAnn As Double, annPay As Double, annTerm As Double");
+  L.push("    For fi = 1 To 2");
+  L.push("        f = IIf(fi = 1, 1, 12)");
+  L.push("        steps = nTerm * f: paySteps = mPay * f: dt = 1 / f");
+  L.push("        ReDim survP(0 To steps), qStep(0 To steps - 1), discF(0 To steps)");
+  L.push("        ReDim benefitSuffix(0 To steps), annSuffix(0 To steps)");
+  L.push("        survP(0) = 1");
+  L.push("        For j = 0 To steps - 1");
+  L.push("            qAnn = q(xAge + j \\ f)");
+  L.push("            If f = 1 Then qStep(j) = qAnn Else qStep(j) = 1 - (1 - qAnn) ^ dt");
+  L.push("            survP(j + 1) = survP(j) * (1 - qStep(j))");
+  L.push("        Next j");
+  L.push("        For j = 0 To steps");
+  L.push("            discF(j) = v ^ (j * dt)");
+  L.push("        Next j");
+  L.push("        benefitSuffix(steps) = discF(steps) * survP(steps) * IIf(product = \"endow\", saAmt, terminalReserve)");
+  L.push("        annSuffix(steps) = 0");
+  L.push("        For k = steps - 1 To 0 Step -1");
+  L.push("            benefitSuffix(k) = benefitSuffix(k + 1) + discF(k + 1) * survP(k) * qStep(k) * saAmt");
+  L.push("            annSuffix(k) = annSuffix(k + 1) + IIf(k < paySteps, discF(k) * survP(k), 0)");
+  L.push("        Next k");
+  L.push("        benefitPV(fi) = benefitSuffix(0)");
+  L.push("        annPay = annSuffix(0)");
+  L.push("        annTerm = 0");
+  L.push("        For k = 0 To steps - 1");
+  L.push("            annTerm = annTerm + discF(k) * survP(k)");
+  L.push("        Next k");
+  L.push("        netP(fi) = benefitPV(fi) / annPay  ' 반올림 전 값 (적립액·영업보험료 식에 사용)");
+  L.push("        grossFull = (benefitPV(fi) + a1Rate * saAmt + a3Rate * stdP + (b1Rate * saAmt / f) * annPay _");
+  L.push("            + (bPostRate * saAmt / f) * (annTerm - annPay)) / (annPay * (1 - b2Rate - gammaRate) - a2Rate * f)");
+  L.push("        netPRound(fi) = Int(Int(netP(fi) / unitMul + 0.5) * unitMul + 0.5)");
+  L.push("        grossP(fi) = Int(Int(grossFull / unitMul + 0.5) * unitMul + 0.5)");
+  L.push("        acqCost(fi) = a1Rate * saAmt + a2Rate * f * grossP(fi) + a3Rate * stdP");
+  L.push("    Next fi");
+  L.push("    ' 선택한 납입주기의 스텝 배열을 다시 만든다 (적립액 표용)");
+  L.push("    f = freq: steps = nTerm * f: paySteps = mPay * f: dt = 1 / f");
+  L.push("    ReDim survP(0 To steps), qStep(0 To steps - 1), discF(0 To steps)");
+  L.push("    ReDim benefitSuffix(0 To steps), annSuffix(0 To steps)");
+  L.push("    survP(0) = 1");
+  L.push("    For j = 0 To steps - 1");
+  L.push("        qAnn = q(xAge + j \\ f)");
+  L.push("        If f = 1 Then qStep(j) = qAnn Else qStep(j) = 1 - (1 - qAnn) ^ dt");
+  L.push("        survP(j + 1) = survP(j) * (1 - qStep(j))");
+  L.push("    Next j");
+  L.push("    For j = 0 To steps");
+  L.push("        discF(j) = v ^ (j * dt)");
+  L.push("    Next j");
+  L.push("    benefitSuffix(steps) = discF(steps) * survP(steps) * IIf(product = \"endow\", saAmt, terminalReserve)");
+  L.push("    annSuffix(steps) = 0");
+  L.push("    For k = steps - 1 To 0 Step -1");
+  L.push("        benefitSuffix(k) = benefitSuffix(k + 1) + discF(k + 1) * survP(k) * qStep(k) * saAmt");
+  L.push("        annSuffix(k) = annSuffix(k + 1) + IIf(k < paySteps, discF(k) * survP(k), 0)");
+  L.push("    Next k");
+  L.push("    Dim sel As Long: sel = IIf(freq = 12, 2, 1)");
+  L.push("    Cells(1, 1) = \"연납 영업보험료\": Cells(1, 2) = grossP(1)");
+  L.push("    Cells(1, 3) = \"월납 영업보험료\": Cells(1, 4) = grossP(2)");
+  L.push("    Cells(2, 1) = \"연납 순보험료\": Cells(2, 2) = netPRound(1)");
+  L.push("    Cells(2, 3) = \"월납 순보험료\": Cells(2, 4) = netPRound(2)");
+  L.push("    Cells(3, 1) = \"기준연납순보험료\": Cells(3, 2) = Int(Int(stdP / unitMul + 0.5) * unitMul + 0.5)");
+  L.push("    Cells(3, 3) = \"계약체결비용\": Cells(3, 4) = acqCost(sel)");
+  L.push("    Cells(4, 1) = \"경과연수\": Cells(4, 2) = \"계약자적립액\"");
+  L.push("    Cells(4, 3) = \"해약공제액\": Cells(4, 4) = \"해약환급금\": Cells(4, 5) = \"환급률\"");
+  L.push("    Dim yr As Long, reserve As Double, charge As Double");
+  L.push("    Dim surrender As Double, paidAmt As Double");
+  L.push("    For yr = 0 To nTerm");
+  L.push("        k = yr * freq");
+  L.push("        If yr = nTerm Then");
+  L.push("            reserve = IIf(product = \"endow\", saAmt, terminalReserve)");
+  L.push("        ElseIf survP(k) > 0 Then");
+  L.push("            reserve = (benefitSuffix(k) - netP(sel) * annSuffix(k)) / (discF(k) * survP(k))");
+  L.push("        Else");
+  L.push("            reserve = 0");
+  L.push("        End If");
+  L.push("        charge = acqCost(sel) * Application.Max(0, 1 - yr / amortYrs)");
+  L.push("        surrender = Application.Max(0, reserve - charge)");
+  L.push("        paidAmt = grossP(sel) * Application.Min(k, paySteps)");
+  L.push("        Cells(5 + yr, 1) = yr");
+  L.push("        Cells(5 + yr, 2) = reserve");
+  L.push("        Cells(5 + yr, 3) = charge");
+  L.push("        Cells(5 + yr, 4) = surrender");
+  L.push("        If paidAmt > 0 Then");
+  L.push("            Cells(5 + yr, 5) = surrender / paidAmt");
+  L.push("            Cells(5 + yr, 5).NumberFormat = \"0.0%\"");
+  L.push("        End If");
+  L.push("    Next yr");
+  L.push("    MsgBox \""+freqTxt+" 영업보험료: \" & Format(grossP(sel), \"#,##0\") & \"원\"");
+  L.push("End Sub");
+  return L.join("\r\n")+"\r\n";
+}
+function dlFile(name, content, type){
+  var blob=new Blob(["﻿"+content],{type:type});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+function renderDoc(t){
+  // 왼쪽 조건 입력과 다른 탭 조건 동기화 (입력 중인 칸은 건드리지 않음)
+  if (document.activeElement!==$("docProduct")) $("docProduct").value=$("cfProduct").value;
+  if (document.activeElement!==$("docFreq")) $("docFreq").value=$("cfFreq").value;
+  [["docRate","rate"],["docAge","cfAge"],["docTerm","cfTerm"],["docPay","cfPay"],
+   ["docSA","cfSA"]].forEach(function(pr){
+    if (document.activeElement!==$(pr[0])) $(pr[0]).value=$(pr[1]).value;
+  });
+  $("docTerm").disabled = $("cfProduct").value==="whole";
+  var d=docPrepare(t);
+  var prodName={endow:"양로보험",term:"정기보험",whole:"종신보험"}[$("cfProduct").value];
+  var rows=[
+    ["적용 중인 표", srcLabel()],
+    ["예정이율 · 배율", pctStr(t.i)+" · "+Math.round(t.mult*100)+"%"],
+    ["상품", prodName+" · "+$("cfAge").value+"세 가입"],
+    ["보험기간 · 납입기간", ($("cfProduct").value==="whole"?"종신":$("cfTerm").value+"년")+
+      " · "+$("cfPay").value+"년 · "+freqName(parseInt($("cfFreq").value,10))],
+    ["가입금액", fmt(parseFloat($("cfSA").value)||0,0)+"원"]
+  ];
+  if (!d.error){
+    rows.push(["연납 영업보험료", d.cf.grossPAnnual===null?"—":fmt(d.cf.grossPAnnual,0)+"원"]);
+    rows.push(["월납 영업보험료", d.cf.grossPMonthly===null?"—":fmt(d.cf.grossPMonthly,0)+"원"]);
+    rows.push(["연납 순보험료", d.cf.netPAnnual===null?"—":fmt(d.cf.netPAnnual,0)+"원"]);
+    rows.push(["월납 순보험료", d.cf.netPMonthly===null?"—":fmt(d.cf.netPMonthly,0)+"원"]);
+    rows.push(["기준연납순보험료 ("+d.cf.stdYears+"년납)", fmt(d.cf.stdPRound,0)+"원"]);
+    rows.push(["계약체결비용", fmt(d.cf.acqCost,0)+"원"]);
+  }
+  $("docSummary").innerHTML=rows.map(function(r){
+    return "<dt>"+escHtml(r[0])+"</dt><dd>"+escHtml(r[1])+"</dd>";
+  }).join("");
+  if (d.error){
+    $("docErr").textContent=d.error+" 조건을 고치면 문서가 다시 만들어집니다.";
+    $("docErr").className="cf-msg on";
+    $("docBody").innerHTML="";
+    return;
+  }
+  $("docErr").className="cf-msg"; $("docErr").textContent="";
+  $("docBody").innerHTML=buildDocHTML(t);
+}
+
+function render(){
+  var t = buildTable();
+  var badge = $("srcBadge");
+  badge.textContent = srcLabel();
+  badge.className = "badge" + (state.custom ? " custom" : "");
+  renderChart(t); renderCashflow(t);
+  renderProfit(t); renderRA(t); renderTVOG(t); renderDoc(t);
+  return t;
+}
+
+/* ---------- 직접 입력 파싱 ---------- */
+function parseCustom(text, startAge){
+  var lines = text.split(/\r?\n/), pairs=[], errors=[];
+  var seq = startAge, sawAge=false, sawSeq=false;
+  lines.forEach(function(raw, idx){
+    var line = raw.replace(/^﻿/,"").trim();
+    if (!line || line.charAt(0)==="#") return;
+    var toks = line.split(/[\t,; ]+/).filter(function(s){return s!=="";});
+    var nums = toks.map(Number);
+    if (nums.some(function(v){return !isFinite(v);})) return; // 머리글 줄
+    if (nums.length>=2){
+      var age=nums[0], q=nums[1];
+      if (!Number.isInteger(age) || age<0 || age>140){ errors.push((idx+1)+"줄: 나이 '"+toks[0]+"'를 읽을 수 없습니다."); return; }
+      if (q<0 || q>1){ errors.push((idx+1)+"줄: 사망률 "+q+"는 0~1 사이여야 합니다."); return; }
+      pairs.push([age,q]); sawAge=true;
+    } else if (nums.length===1){
+      var q1=nums[0];
+      if (q1<0 || q1>1){ errors.push((idx+1)+"줄: 사망률 "+q1+"는 0~1 사이여야 합니다."); return; }
+      pairs.push([seq++, q1]); sawSeq=true;
+    }
+  });
+  if (sawAge && sawSeq) errors.push("나이,사망률 형식과 사망률만 있는 줄이 섞여 있습니다. 한 가지 형식으로 넣어 주세요.");
+  if (!pairs.length && !errors.length) errors.push("읽을 수 있는 사망률이 없습니다.");
+  if (errors.length) return {error:errors.slice(0,4).join(" ")};
+  pairs.sort(function(a,b){return a[0]-b[0];});
+  for (var k=1;k<pairs.length;k++){
+    if (pairs[k][0]===pairs[k-1][0]) return {error:pairs[k][0]+"세가 두 번 들어 있습니다."};
+    if (pairs[k][0]!==pairs[k-1][0]+1)
+      return {error:pairs[k-1][0]+"세 다음에 "+pairs[k][0]+"세가 와서 나이가 이어지지 않습니다. 빠진 나이를 채워 주세요."};
+  }
+  if (pairs.length<2) return {error:"최소 두 나이의 사망률이 필요합니다."};
+  return {pairs:pairs};
+}
+
+/* ---------- 이벤트 ---------- */
+function segWire(id, attr, fn){
+  $(id).addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){
+      x.setAttribute("aria-pressed", x===b ? "true":"false");
+    });
+    fn(b.dataset[attr]);
+  });
+}
+segWire("sexSeg","sex",function(v){ state.sex=v; if(!state.custom) render(); });
+segWire("pfColTabs","g",function(v){ state.pfColGroup=v; render(); });
+segWire("gtColTabs","g",function(v){ state.gtColGroup=v; render(); });
+
+function setView(view){
+  state.view = view;
+  document.body.dataset.view = view;
+  [["gisupyo","tabGisupyo","viewGisupyo"],["discount","tabDiscount","viewDiscount"],
+   ["cashflow","tabCashflow","viewCashflow"],["ra","tabRA","viewRA"],
+   ["tvog","tabTVOG","viewTVOG"],["profit","tabProfit","viewProfit"],
+   ["doc","tabDoc","viewDoc"]].forEach(function(cfg){
+    $(cfg[1]).setAttribute("aria-selected", view===cfg[0] ? "true":"false");
+    $(cfg[2]).hidden = view!==cfg[0];
+  });
+  render();
+}
+$("tabGisupyo").addEventListener("click", function(){ setView("gisupyo"); });
+$("tabDiscount").addEventListener("click", function(){ setView("discount"); });
+$("tabCashflow").addEventListener("click", function(){ setView("cashflow"); });
+$("tabRA").addEventListener("click", function(){ setView("ra"); });
+$("tabTVOG").addEventListener("click", function(){ setView("tvog"); });
+$("tabProfit").addEventListener("click", function(){ setView("profit"); });
+$("tabDoc").addEventListener("click", function(){ setView("doc"); });
+Array.prototype.forEach.call(document.querySelectorAll("[data-next]"), function(b){
+  b.addEventListener("click", function(){ setView(b.dataset.next); window.scrollTo(0,0); });
+});
+["cfProduct","cfAge","cfTerm","cfPay","cfFreq","cfSA","cfA1","cfA2","cfA3","cfB1","cfB2","cfBPost","cfGamma"].forEach(function(id){
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("change", render);
+});
+$("gtDlCsv").addEventListener("click", function(){
+  var t = buildTable(), cf = computeCashflow(t);
+  if (cf.error) return;
+  var p = cf.p;
+  var prodName = {endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  var unit = gtUnitScale(cf), fw = freqName(p.freq);
+  var lines = ["# 기수표, "+prodName+", "+srcLabel()+
+      ", i="+(t.i*100)+"%, 배율 "+Math.round(t.mult*100)+"%, 가입연령 "+p.x+
+      "세, 보험기간 "+p.n+"년, 납입기간 "+p.m+"년, 납입주기 "+fw+
+      ", 가입금액 10만원당, l"+p.x+"=100000 (가입연령 기준 기수)"+
+      ", "+fw+" 순보험료 "+(cf.netPRound*unit)+"원, "+fw+" 영업보험료 "+(cf.grossP*unit)+
+      "원, 기준연납순보험료 "+(cf.stdPRound*unit)+"원",
+    "경과연수 t,나이 x+t,qx+t,lx+t,Dx+t,Cx+t,Nx+t,Mx+t,"+fw+" 순보험료(원),"+fw+" 영업보험료(원),기준연납순보험료(원),계약자적립액(원),해약환급금(원)"];
+  contractCommRows(t, cf).forEach(function(r){
+    lines.push([r.t,r.age,r.q===null?"":r.q,r.l,r.D,r.C,r.N,r.M,
+      r.netP===null?"":r.netP,r.grossP===null?"":r.grossP,
+      r.stdP===null?"":r.stdP,
+      r.reserve,r.surrender].join(","));
+  });
+  var blob = new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "기수표_보험료_적립액_해약환급금_"+prodName+".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+
+function presetWire(id, inputId, attr){
+  $(id).addEventListener("click", function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    $(inputId).value=b.dataset[attr]; syncPresets(); render();
+  });
+}
+function syncPresets(){
+  [["ratePresets","rate","r"],["multPresets","mult","m"]].forEach(function(cfg){
+    var val=parseFloat($(cfg[1]).value);
+    Array.prototype.forEach.call($(cfg[0]).querySelectorAll("button"), function(b){
+      b.setAttribute("aria-pressed", parseFloat(b.dataset[cfg[2]])===val ? "true":"false");
+    });
+  });
+}
+presetWire("ratePresets","rate","r");
+presetWire("multPresets","mult","m");
+
+["rate","mult"].forEach(function(id){
+  $(id).addEventListener("input", function(){ syncPresets(); render(); });
+});
+window.addEventListener("resize", render);
+
+$("applyCustom").addEventListener("click", function(){
+  var msg=$("customMsg");
+  var res=parseCustom($("customText").value, parseInt($("startAge").value,10)||0);
+  if (res.error){ msg.className="msg err"; msg.textContent=res.error; return; }
+  state.custom=res.pairs;
+  var last=res.pairs[res.pairs.length-1];
+  msg.className="msg ok";
+  msg.textContent="적용했습니다. "+res.pairs[0][0]+"~"+last[0]+"세, "+res.pairs.length+"개 나이"+
+    (last[1]<1 ? " (마지막 q<1이라 표가 거기서 끊깁니다)" : "")+".";
+  render();
+});
+$("resetDefault").addEventListener("click", function(){
+  state.custom=null;
+  var msg=$("customMsg");
+  msg.className="msg ok"; msg.textContent="국민생명표 기본값으로 되돌렸습니다.";
+  render();
+});
+$("fileIn").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    $("customText").value=String(reader.result);
+    $("applyCustom").click();
+  };
+  reader.readAsText(f);
+});
+["pfLapse1","pfLapse2","pfMort","pfExp","pfCurveShift","pfRA"].forEach(function(id){
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("change", render);
+});
+$("pfCurveKind").addEventListener("change", render);
+$("pfGoCashflow").addEventListener("click", function(){ setView("gisupyo"); });
+$("cfGoDiscount").addEventListener("click", function(){ setView("discount"); });
+$("pfGoRA").addEventListener("click", function(){ setView("ra"); });
+$("pfGoTVOG").addEventListener("click", function(){ setView("tvog"); });
+["raMortUp","raMortDown","raLapseUp","raLapseDown","raMass","raExp","raExpInfl","raCat"]
+  .forEach(function(id){
+    $(id).addEventListener("input", render);
+    $(id).addEventListener("change", render);
+  });
+$("pfRaMethod").addEventListener("change", function(){
+  $("raMethod").value=this.value; render();
+});
+$("raMethod").addEventListener("change", function(){
+  $("pfRaMethod").value=this.value; render();
+});
+$("raResetKics").addEventListener("click", function(){
+  var d = {raMortUp:12.5, raMortDown:17.5, raLapseUp:35, raLapseDown:35,
+           raMass:massDefault($("cfProduct").value), raExp:10, raExpInfl:1, raCat:0.1};
+  for (var id in d) $(id).value = d[id];
+  render();
+});
+$("raApply").addEventListener("click", function(){
+  $("pfRaMethod").value="shock"; $("raMethod").value="shock";
+  setView("tvog");
+});
+$("raDlCsv").addEventListener("click", function(){
+  var t=buildTable(), raTVOG2=computeTVOG(t);
+  if (raTVOG2.error) return;
+  var sh=computeShockRA(t,null,raTVOG2.tvog);
+  if (sh.error) return;
+  var p=sh.base.p, s=sh.s;
+  var prodName={endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  var lines=["# 충격방식 위험조정, "+prodName+", "+srcLabel()+", 예정이율 "+(t.i*100)+
+      "%, 배율 "+Math.round(t.mult*100)+"%, 가입연령 "+p.x+"세, 보험기간 "+p.n+
+      "년, 납입기간 "+p.m+"년, 납입주기 "+freqName(p.freq)+", 가입금액 "+p.SA+"원, "+premLabel(p)+" "+sh.base.cf.grossP+
+      "원, 할인 곡선 "+curveDesc(sh.base.a)+", 기준 BEL "+sh.base.bel+"원, 충격 사망률 +"+s.mortUp+"%/-"+s.mortDown+
+      "%, 해지율 +"+s.lapseUp+"%/-"+s.lapseDown+"%, 대량해지 보유계약 "+s.mass+
+      "% 일시 해지, 사업비 +"+s.exp+"%·인플레이션 +"+s.expInfl+"%p 동시, 전염병 가입금액의 "+s.cat+
+      "%, 상관계수 K-ICS 해설서 표, RA "+sh.ra+
+      "원, 단순합산 "+sh.sum+"원, 분산효과 "+sh.diversification+
+      "원, 현가비례 RA "+sh.propRA+"원, TVOG "+sh.tvog+"원, CSM "+sh.csm+"원, 손실요소 "+sh.loss+"원",
+    "위험,충격,충격 크기,충격 BEL,ΔBEL,채택 RA"];
+  sh.rows.forEach(function(r){
+    lines.push([r.module,r.name,r.shock,r.bel===null?"":r.bel,
+      r.delta===null?"":r.delta,r.adopted?r.delta:""].join(","));
+  });
+  lines.push(["합산","상관 반영","","","",sh.ra].join(","));
+  var blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  var link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download="위험조정_충격방식_"+prodName+".csv";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
+});
+$("pfDlCsv").addEventListener("click", function(){
+  var t=buildTable(), pf=computeProfit(t,null,true);
+  if (!pf.error){
+    var pfTVOG2=computeTVOG(t);
+    if (pfTVOG2.error) return;
+    if ($("pfRaMethod").value==="shock"){
+      var pfShock=computeShockRA(t,null,pfTVOG2.tvog);
+      if (pfShock.error) return;
+      pf=computeProfit(t,null,true,pfShock.ra,pfTVOG2.tvog);
+    } else pf=computeProfit(t,null,true,null,pfTVOG2.tvog);
+  }
+  if (pf.error) return;
+  var p=pf.p, a=pf.a;
+  var prodName={endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  var lines=["# 수익성 분석, "+prodName+", "+srcLabel()+", 예정이율 "+(t.i*100)+
+      "%, 배율 "+Math.round(t.mult*100)+"%, 가입연령 "+p.x+"세, 보험기간 "+p.n+
+      "년, 납입기간 "+p.m+"년, 납입주기 "+freqName(p.freq)+", 가입금액 "+p.SA+"원, "+premLabel(p)+" "+pf.cf.grossP+
+      "원, 해지율 1차년도 "+(a.lapse1*100)+"% 이후 "+(a.lapse2*100)+
+      "%, 실제 사망률 예정의 "+(a.mort*100)+"%, 실제 사업비 예정의 "+(a.exp*100)+
+      "%, 할인 곡선 "+curveDesc(a)+", RA 산출방식 "+
+      ($("pfRaMethod").value==="shock"?"충격방식":"현가비례")+", RA율 "+(a.ra*100)+
+      "%, 신계약 가치 "+pf.profit+"원, BEL "+pf.bel+"원, RA "+pf.raAmt+"원, TVOG "+pf.tvogAmt+
+      "원, CSM "+pf.csm0+"원, 손실요소 "+pf.loss+"원",
+    (p.freq===12?"경과개월":"경과연수")+",나이,유지확률,보험료(기대값),보험금·해약환급금(기대값),사망보험금,해약환급금,만기보험금,사업비(기대값),순현금흐름,현가,누적현가,당기이익,CSM잔액,CSM시현액,RA시현액"];
+  pf.rows.forEach(function(r){
+    lines.push([r.t,r.age,r.inforce,r.premium,r.benefit,r.death,r.surrender,r.maturity,
+      r.expense,r.netCF,r.pv,r.cumPV,r.profit===null?"":r.profit,r.csmBal,
+      r.csmRelease===null?"":r.csmRelease,r.raRelease===null?"":r.raRelease].join(","));
+  });
+  var blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  var link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download="수익성분석_"+prodName+".csv";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
+});
+
+/* TVOG 조건과 금감원 파일 불러오기 */
+["tvGuarantee","tvG","tvSpread","tvVol","tvMeanRev","tvScenarios",
+ "tvDynLapse","tvLapseBeta"].forEach(function(id){
+  $(id).addEventListener("input", render);
+  $(id).addEventListener("change", render);
+});
+$("tvResetCurve").addEventListener("click", function(){
+  var v=state.curve.version+1;
+  state.curve=defaultCurve();
+  state.curve.version=v;
+  var m=$("tvMsg"); m.className="msg ok";
+  m.textContent="금융감독원 2026년 11월 곡선으로 되돌렸습니다.";
+  render();
+});
+$("tvFile").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  var m=$("tvMsg");
+  m.className="msg ok"; m.textContent="파일을 읽는 중입니다…";
+  f.arrayBuffer().then(function(buf){
+    return parseFssFile(buf, f.name);
+  }).then(function(curve){
+    curve.version=state.curve.version+1;
+    state.curve=curve;
+    m.className="msg ok";
+    m.textContent="불러왔습니다. "+f.name+" · 산출시점 "+curve.date+
+      " · 만기 0~"+(curve.va.length-1)+"년 곡선으로 교체했습니다. 현금흐름·위험조정·TVOG·수익성이 이 곡선으로 다시 산출됩니다.";
+    render();
+  }).catch(function(err){
+    m.className="msg err";
+    m.textContent="파일을 읽지 못했습니다. "+(err&&err.message?err.message:err);
+  });
+  this.value="";
+});
+$("tvDlCsv").addEventListener("click", function(){
+  var t=buildTable(), tv=computeTVOG(t);
+  if (tv.error) return;
+  var p=tv.p, inp=tv.inp;
+  var prodName={endow:"양로보험",term:"정기보험",whole:"종신보험"}[p.product];
+  var kindName={va:"변동성조정(VA)",lp:"유동성프리미엄(LP)",base:"기본 무위험"}[inp.kind];
+  var lines=["# TVOG, "+prodName+", "+srcLabel()+", 금리곡선 "+state.curve.label+
+      " 산출시점 "+state.curve.date+" "+kindName+", 가입연령 "+p.x+"세, 보험기간 "+p.n+
+      "년, 납입기간 "+p.m+"년, 납입주기 "+freqName(p.freq)+", 가입금액 "+p.SA+"원, "+premLabel(p)+" "+tv.cf.grossP+
+      "원, 보증 "+(inp.guarantee?"최저보증이율 "+(inp.g*100)+"%":"없음")+
+      ", 공시이율 스프레드 "+(inp.spread*100)+"%p, 변동성 "+(inp.vol*100)+
+      "%, 평균회귀 "+(inp.meanRev*100)+"%, 시나리오 "+tv.scenarios+
+      "개, 해지율 "+(inp.dynamic?"동적 β="+inp.beta:"정적")+
+      ", 결정론 보증비용 "+tv.detCost+"원, 확률론 보증비용 "+tv.stochCost+
+      "원, TVOG "+tv.tvog+"원, 표준오차 "+tv.se+"원, BEL(곡선) "+tv.belCurve+
+      "원, BEL+TVOG "+tv.belStoch+"원",
+    "조건,결정론 보증비용,확률론 보증비용,TVOG,가입금액 대비"];
+  tv.variants.forEach(function(vr){
+    lines.push([vr.name,vr.det,vr.stoch,vr.tvog,p.SA>0?vr.tvog/p.SA:""].join(","));
+  });
+  lines.push("");
+  lines.push("만기(년),Spot 기본,Spot LP,Spot VA,할인계수(선택 곡선)");
+  for (var k=0;k<state.curve.va.length;k++){
+    lines.push([k,state.curve.base[k],state.curve.lp[k],state.curve.va[k],
+      curveDF(inp.kind,k)].join(","));
+  }
+  var blob=new Blob(["﻿"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  var link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download="TVOG_"+prodName+".csv";
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(function(){URL.revokeObjectURL(link.href);},2000);
+});
+
+/* 산출방법서 조건 동기화와 내보내기 */
+[["docRate","rate"],["docAge","cfAge"],["docTerm","cfTerm"],["docPay","cfPay"],
+ ["docSA","cfSA"]].forEach(function(pr){
+  $(pr[0]).addEventListener("input", function(){
+    $(pr[1]).value=this.value; syncPresets(); render();
+  });
+});
+$("docProduct").addEventListener("change", function(){
+  $("cfProduct").value=this.value; $("raMass").value=massDefault(this.value); render();
+});
+$("cfProduct").addEventListener("change", function(){
+  $("raMass").value=massDefault(this.value); render();
+});
+$("docFreq").addEventListener("change", function(){
+  $("cfFreq").value=this.value; render();
+});
+$("docName").addEventListener("input", render);
+$("docCompany").addEventListener("input", render);
+$("docDate").addEventListener("input", render);
+$("docDate").addEventListener("change", render);
+function docMsg(text, ok){
+  var m=$("docMsg");
+  m.className="msg "+(ok?"ok":"err");
+  m.textContent=text;
+}
+$("docCopy").addEventListener("click", function(){
+  var text=buildDocText(buildTable());
+  if (!text){ docMsg("조건 오류를 먼저 고쳐 주세요.", false); return; }
+  function done(){ docMsg("문서를 복사했습니다. 원하는 곳에 붙여넣으세요.", true); }
+  function fallback(){
+    var ta=document.createElement("textarea");
+    ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    var ok=false;
+    try { ok=document.execCommand("copy"); } catch(e) { ok=false; }
+    ta.remove();
+    if (ok) done();
+    else docMsg("복사가 막혔습니다. 텍스트 내려받기를 써 주세요.", false);
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+});
+$("docDlTxt").addEventListener("click", function(){
+  var t=buildTable(), text=buildDocText(t);
+  if (!text){ docMsg("조건 오류를 먼저 고쳐 주세요.", false); return; }
+  dlFile("산출방법서_"+docPrepare(t).name+".txt", text, "text/plain;charset=utf-8");
+  docMsg("텍스트 파일을 내려받았습니다.", true);
+});
+$("docDlPy").addEventListener("click", function(){
+  var t=buildTable(), code=buildPython(t);
+  if (!code){ docMsg("조건 오류를 먼저 고쳐 주세요.", false); return; }
+  dlFile("산출방법서_"+docPrepare(t).name+".py", code, "text/x-python;charset=utf-8");
+  docMsg("파이썬 코드를 내려받았습니다.", true);
+});
+$("docDlVba").addEventListener("click", function(){
+  var t=buildTable(), code=buildVBA(t);
+  if (!code){ docMsg("조건 오류를 먼저 고쳐 주세요.", false); return; }
+  dlFile("산출방법서_"+docPrepare(t).name+"_VBA.txt", code, "text/plain;charset=utf-8");
+  docMsg("엑셀 VBA 코드를 내려받았습니다. 표준 모듈에 붙여넣어 실행하세요.", true);
+});
+
+syncPresets();
+(function(){
+  var now = new Date();
+  $("docDate").value = now.getFullYear()+"-"+
+    String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+})();
+render();
+</script>
+</body>
+</html>

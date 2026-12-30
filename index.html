@@ -25,6 +25,10 @@
   .soon{background:transparent;border:1px dashed var(--line);border-radius:14px;padding:16px 18px;
     color:var(--muted);font-size:.93rem;margin-bottom:14px}
   footer{color:var(--muted);font-size:.85rem;margin-top:26px}
+  .terms{margin-top:30px;padding-top:18px;border-top:1px solid var(--line,#d8dee6);color:var(--muted);font-size:.85rem;line-height:1.7}
+  .terms h2{font-size:.95rem;margin:14px 0 6px;color:inherit}
+  .terms ol,.terms ul{margin:0;padding-left:1.3em}
+  .terms .copy{margin-top:14px}
   footer p{margin:0 0 6px}
 </style>
 </head>
@@ -52,8 +56,25 @@
 
   <footer>
     <p>학습·연구용 도구입니다. 기본값은 예시 가정이며(프라이싱의 기본 사망률은 전 국민 사망률인 국민생명표), 계산 결과는 실제 보험회사의 보험료나 기초서류 수치가 아닙니다.</p>
-    <p>한국보험계리연구원</p>
   </footer>
+
+  <section id="terms" class="terms">
+    <h2>이용 조건</h2>
+    <ol>
+      <li>이 사이트의 도구(화면, 코드, 설명 글)의 저작권은 한국보험계리연구원 출판에 있습니다.</li>
+      <li>학습·연구와 업무 참고 목적으로 누구나 무료로 이용할 수 있습니다. 도구로 계산한 결과와 내려받은 파일(CSV, 보고서, 코드)은 이용자가 자유롭게 쓸 수 있습니다.</li>
+      <li>이 사이트를 링크로 소개하는 것은 자유입니다. 도구의 전부나 일부를 복제하거나 고쳐서 재배포하거나 판매하려면 미리 허락을 받아야 합니다.</li>
+      <li>학습·연구용 도구이며, 계산 결과가 실제 업무에 맞는지는 이용자가 확인해야 합니다.</li>
+    </ol>
+    <h2>자료 출처</h2>
+    <ul>
+      <li>금융감독원: IFRS17·K-ICS 금리기간구조(할인율) 2026년 11월 파일의 금리 곡선</li>
+      <li>국가데이터처(옛 통계청): 「2025년 생명표」 완전생명표</li>
+      <li>한국거래소: KOSPI200 지수의 일별 종가로 계산한 변동성 집계값(지수 시계열은 싣지 않았습니다)</li>
+    </ul>
+    <p>위 자료의 권리는 각 기관에 있습니다.</p>
+    <p class="copy">© 2026 한국보험계리연구원 출판</p>
+  </section>
 </div>
 </body>
 </html>

@@ -1,0 +1,1723 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>채권·면역화 계산기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#eef2f5; --panel:#ffffff; --panel2:#f6f9fb; --ink:#16222e; --muted:#5b6b7a;
+    --line:#d8e1e8; --navy:#123c63; --teal:#0b7a75; --teal-soft:#e2f2f1;
+    --ok:#137547; --ok-bg:#e3f3e9; --bad:#b3373f; --bad-bg:#fae8e9;
+    --warn:#9a6a12; --warn-bg:#faf0da; --chart:#123c63; --chart2:#0b7a75; --grid:#dde6ec;
+    --input:#ffffff; --shadow:0 1px 3px rgba(18,40,60,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d141b; --panel:#16202a; --panel2:#1b2834; --ink:#e8eff5; --muted:#9db0c0;
+      --line:#2a3a48; --navy:#7db3e0; --teal:#3fc4bc; --teal-soft:#14333a;
+      --ok:#5ec98d; --ok-bg:#15301f; --bad:#f08a91; --bad-bg:#3a1d20;
+      --warn:#e3b959; --warn-bg:#38300f; --chart:#7db3e0; --chart2:#3fc4bc; --grid:#263646;
+      --input:#101a23; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;
+    font-size:15px; line-height:1.55;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:18px 16px 48px}
+  .num,td,th,.big{font-variant-numeric:tabular-nums}
+  p.lede{margin:2px 0 14px;color:var(--muted);font-size:14px}
+  p.lede b{color:var(--ink)}
+
+  /* 수익률 결정 전환 */
+  .modebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .modebar .mlabel{font-size:13px;font-weight:700}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+  .seg button{
+    appearance:none;border:none;background:transparent;color:var(--muted);font:inherit;
+    font-size:13.5px;font-weight:650;padding:9px 16px;min-height:40px;cursor:pointer;
+  }
+  .seg button[aria-pressed="true"]{background:var(--navy);color:#fff}
+  @media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#0d141b}}
+  .modebar .mnote{font-size:12.5px;color:var(--muted)}
+
+  /* tabs */
+  .tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:14px}
+  @media (max-width:860px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .tab{
+    appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--muted);
+    border-radius:11px;padding:9px 10px;min-height:52px;cursor:pointer;text-align:left;
+    font:inherit;box-shadow:var(--shadow);
+  }
+  .tab .step{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--teal)}
+  .tab .name{display:block;font-size:14.5px;font-weight:700;color:var(--ink);margin-top:1px}
+  .tab .sub{display:block;font-size:11.5px;margin-top:1px}
+  @media (max-width:860px){.tab .sub{display:none}.tab{min-height:46px}}
+  .tab[aria-selected="true"]{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy),var(--shadow)}
+  .tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+  .layout{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:16px;align-items:start}
+  .layout>*{min-width:0}
+  @media (max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+  .card + .card{margin-top:16px}
+  .card h2{font-size:15px;margin:0 0 12px;font-weight:750}
+  .card h2 .hint{font-weight:500;color:var(--muted);font-size:12.5px;margin-left:6px}
+  .sticky{position:sticky;top:14px}
+  @media (max-width:860px){.sticky{position:static}}
+  #curve-card{margin-bottom:16px}
+  .curve-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+  .curve-grid>*{min-width:0}
+  @media (max-width:860px){.curve-grid{grid-template-columns:minmax(0,1fr)}}
+  .badge{
+    display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;
+    background:var(--teal-soft);color:var(--teal);margin-bottom:10px;
+  }
+
+  label.field{display:block;margin-bottom:12px}
+  label.field span{display:flex;justify-content:space-between;font-size:13px;font-weight:650;margin-bottom:5px}
+  label.field span em{font-style:normal;color:var(--muted);font-weight:500}
+  input[type="number"],input[type="date"],input[type="text"],input[type="file"],select,textarea{
+    width:100%;min-height:42px;padding:9px 11px;font:inherit;font-size:15.5px;color:var(--ink);
+    background:var(--input);border:1px solid var(--line);border-radius:9px;
+    font-variant-numeric:tabular-nums;
+  }
+  textarea{min-height:76px;font-size:13.5px;resize:vertical;line-height:1.5}
+  input[type="file"]{font-size:13px;padding:8px 10px}
+  input:disabled,select:disabled{opacity:.45}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .grid2>*{min-width:0}
+  input,select{min-width:0}
+  .note{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+  .err{display:none;background:var(--bad-bg);color:var(--bad);border-radius:9px;padding:9px 11px;font-size:13px;margin-top:10px}
+  .err.show{display:block}
+
+  button.btn{
+    appearance:none;font:inherit;font-size:13.5px;font-weight:650;cursor:pointer;
+    min-height:40px;padding:8px 13px;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--ink);
+  }
+  button.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff;width:100%}
+  @media (prefers-color-scheme: dark){button.btn.primary{color:#0d141b}}
+  button.btn:active{transform:translateY(1px)}
+  button.btn:disabled{opacity:.45;cursor:default}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+  /* headline results */
+  .hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  @media (max-width:640px){
+    .hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+    table{font-size:11.5px;letter-spacing:-.02em}
+    th,td{padding:6px 3px}
+    th{font-size:11px}
+    .card{padding:14px 12px}
+  }
+  .stat{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  .stat .k{font-size:12px;color:var(--muted);font-weight:650}
+  .stat .v{font-size:22px;font-weight:780;line-height:1.25;letter-spacing:-.01em}
+  .stat .u{font-size:11.5px;color:var(--muted)}
+  .stat.main{background:var(--teal-soft);border-color:transparent}
+  .stat.main .v{font-size:27px;color:var(--navy)}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{font-size:12px;color:var(--muted);font-weight:700;border-bottom:1.5px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  tr:last-child td{border-bottom:none}
+  tr.hl td{background:var(--teal-soft);font-weight:700}
+  td .sub{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .pos{color:var(--ok)} .neg{color:var(--bad)}
+  .short{color:var(--bad);font-weight:750}
+  .scrollbox{max-height:330px;overflow-y:auto;overflow-x:hidden}
+  .scrollbox.tall{max-height:264px}
+  .scrollbox thead th{position:sticky;top:0;background:var(--panel)}
+
+  figure{margin:0}
+  figure svg{width:100%;height:auto;display:block}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:4px}
+  .legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid var(--chart);vertical-align:middle;margin-right:5px}
+  .legend i.dash{border-top-style:dashed;border-top-color:var(--chart2)}
+  .legend i.zero{border-top:1.5px solid var(--muted)}
+
+  /* cashflow / curve editors */
+  .cfhead,.cfrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 38px;gap:8px;align-items:center}
+  .cfhead{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:5px;padding:0 2px}
+  .cfrow{margin-bottom:8px}
+  .cfrow input{min-height:40px}
+  .del{
+    appearance:none;width:38px;height:40px;border:1px solid var(--line);border-radius:9px;
+    background:var(--panel2);color:var(--muted);font-size:16px;cursor:pointer;line-height:1;
+  }
+  .del:hover{color:var(--bad)}
+  .cfgroup + .cfgroup{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .cfgroup h3{font-size:14px;margin:0 0 10px}
+  .cfgroup h3 .tag{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px}
+  .tag.liab{background:var(--warn-bg);color:var(--warn)}
+  .tag.asset{background:var(--teal-soft);color:var(--teal)}
+
+  /* 자산 후보 */
+  .candgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (max-width:860px){.candgrid{grid-template-columns:minmax(0,1fr)}}
+  .cand{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:12px}
+  .cand h3{font-size:13.5px;margin:0 0 10px}
+  .cand label.field{margin-bottom:9px}
+  .cand .info{font-size:12px;color:var(--muted);margin:2px 0 0;line-height:1.6}
+  .cand .info b{color:var(--ink)}
+
+  /* verdicts */
+  .verdicts{list-style:none;margin:0;padding:0}
+  .verdicts li{
+    display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);
+  }
+  .verdicts li:last-child{border-bottom:none;padding-bottom:2px}
+  .verdicts .body{flex:1;min-width:0}
+  .verdicts .t{font-weight:700;font-size:14.5px}
+  .verdicts .d{font-size:12.5px;color:var(--muted)}
+  .verdicts .action{
+    margin-top:6px;font-size:13px;background:var(--warn-bg);color:var(--ink);
+    border-radius:8px;padding:7px 10px;
+  }
+  .verdicts .action b{color:var(--warn)}
+  .rebalance{border-top:1px solid var(--line);padding-top:10px;margin-top:14px}
+  .pill{
+    flex:none;font-size:12px;font-weight:750;padding:4px 10px;border-radius:99px;margin-top:2px;
+  }
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  .pill.bad{background:var(--bad-bg);color:var(--bad)}
+  .pill.na{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+  .sectionlabel{font-size:12px;font-weight:750;letter-spacing:.05em;color:var(--teal);margin:18px 0 2px}
+  .sectionlabel:first-child{margin-top:0}
+  .status{font-size:13px;color:var(--teal);font-weight:650;margin-top:10px;min-height:1.2em}
+  footer{margin-top:22px;font-size:12.5px;color:var(--muted)}
+  .panel-intro{margin:0 0 14px}
+  .panel-intro h2{font-size:19px;margin:0 0 3px;font-weight:780}
+  .panel-intro p{margin:0;color:var(--muted);font-size:13.5px}
+  .panel-intro p+p{margin-top:4px}
+  .formcard{max-width:680px}
+  .cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .cols2>*{min-width:0}
+  @media (max-width:860px){.cols2{grid-template-columns:minmax(0,1fr)}}
+  .stepnav{display:flex;align-items:center;gap:10px;margin-top:20px}
+  .stepnav .where{flex:1;text-align:center;font-size:13px;color:var(--muted);font-weight:650}
+  .stepnav button.btn{min-height:46px;padding:10px 18px;font-size:14.5px}
+  .stepnav button.btn.primary{width:auto}
+  .stepnav .spacer{width:110px}
+  @media (max-width:640px){.stepnav .spacer{display:none}.stepnav button.btn{flex:1}}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="lede">채권 가격·민감도와 부채 면역화 조건을 <b>순서대로</b> 계산합니다. 단계 탭을 눌러 건너뛸 수도 있습니다. <b>기본값은 예시 가정</b>이며, 금액 단위는 입력 단위와 같습니다(예시는 액면 100 기준).</p>
+
+  <div class="tabs" role="tablist" aria-label="계산 단계">
+    <button class="tab" role="tab" id="tab-1" aria-selected="true" aria-controls="panel-1">
+      <span class="step">1단계</span><span class="name">채권 조건</span><span class="sub">액면 · 쿠폰 · 결제일</span>
+    </button>
+    <button class="tab" role="tab" id="tab-2" aria-selected="false" aria-controls="panel-2">
+      <span class="step">2단계</span><span class="name">수익률 결정</span><span class="sub">수익률 또는 곡선</span>
+    </button>
+    <button class="tab" role="tab" id="tab-3" aria-selected="false" aria-controls="panel-3">
+      <span class="step">3단계</span><span class="name">채권 결과</span><span class="sub">가격 · 듀레이션</span>
+    </button>
+    <button class="tab" role="tab" id="tab-4" aria-selected="false" aria-controls="panel-4">
+      <span class="step">4단계</span><span class="name">부채 현금흐름 결정</span><span class="sub">자산은 앞 단계 채권</span>
+    </button>
+    <button class="tab" role="tab" id="tab-5" aria-selected="false" aria-controls="panel-5">
+      <span class="step">5단계</span><span class="name">면역화 판정</span><span class="sub">레딩턴 조건 · 매칭</span>
+    </button>
+    <button class="tab" role="tab" id="tab-6" aria-selected="false" aria-controls="panel-6">
+      <span class="step">6단계</span><span class="name">자산 재배분</span><span class="sub">자산 후보 2~3개</span>
+    </button>
+  </div>
+
+  <!-- ============ 1단계 채권 조건 ============ -->
+  <section id="panel-1" role="tabpanel" aria-labelledby="tab-1">
+    <div class="panel-intro"><h2>1단계 · 채권 조건</h2>
+      <p>가격을 구할 채권의 조건을 입력합니다. 할인 금리는 다음 단계에서 정합니다.</p></div>
+    <div class="card formcard">
+      <div class="grid2">
+        <label class="field"><span>액면가</span>
+          <input type="number" id="b-face" value="100" min="0" step="any" inputmode="decimal"></label>
+        <label class="field"><span>만기 <em>년</em></span>
+          <input type="number" id="b-mat" value="10" min="0" step="0.5" inputmode="decimal"></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>쿠폰율 <em>연 %</em></span>
+          <input type="number" id="b-coupon" value="5" step="any" inputmode="decimal"></label>
+        <label class="field"><span>쿠폰 지급 주기</span>
+          <select id="b-freq">
+            <option value="1" selected>연 1회</option>
+            <option value="2">반기 (연 2회)</option>
+            <option value="4">분기 (연 4회)</option>
+          </select></label>
+      </div>
+      <div class="grid2">
+        <label class="field"><span>결제일</span>
+          <input type="date" id="b-settle" value="2027-01-15"></label>
+        <label class="field"><span>만기일</span>
+          <input type="date" id="b-maturity" value="2037-01-15"></label>
+      </div>
+      <button class="btn" id="b-mid-example" type="button">쿠폰 중간 결제 예시</button>
+      <p class="note">쿠폰 일정은 만기일에서 역산하고, 만기(년)를 바꾸면 만기일이 함께 움직입니다.</p>
+      <p class="note">경과이자는 실제/실제(Actual/Actual) 기준입니다. 결제일이 쿠폰일이면 경과이자는 0입니다.</p>
+      <div class="err" id="b-err"></div>
+    </div>
+  </section>
+
+  <!-- ============ 2단계 수익률 결정 ============ -->
+  <section id="panel-2" role="tabpanel" aria-labelledby="tab-2" hidden>
+    <div class="panel-intro"><h2>2단계 · 수익률 결정</h2>
+      <p>단일 수익률로 할인할지, 만기별 금리 곡선으로 할인할지 고릅니다. 채권과 면역화에 같은 방식이 적용됩니다.</p></div>
+    <div class="modebar">
+      <span class="mlabel" id="mode-label">수익률 결정</span>
+      <div class="seg" role="group" aria-labelledby="mode-label">
+        <button type="button" id="mode-single" aria-pressed="true">단일 수익률</button>
+        <button type="button" id="mode-curve" aria-pressed="false">금리 곡선</button>
+      </div>
+      <span class="mnote" id="mode-note">채권 수익률과 면역화 평가이율로 할인합니다.</span>
+    </div>
+
+    <div class="card formcard" id="single-card">
+      <div class="grid2">
+        <label class="field"><span>채권 수익률 <em>연 %</em></span>
+          <input type="number" id="b-yield" value="5" step="any" inputmode="decimal"></label>
+        <label class="field"><span>면역화 평가이율 <em>연 실효 %</em></span>
+          <input type="number" id="i-rate" value="5" step="any" inputmode="decimal"></label>
+      </div>
+      <p class="note" id="b-mode-note" style="margin-top:0">수익률은 지급 주기 복리 기준 연 명목수익률입니다.</p>
+      <p class="note" id="i-mode-note">단일 평가이율로 자산과 부채를 할인합니다.</p>
+      <div class="err" id="b-err2"></div>
+    </div>
+
+    <div class="card" id="curve-card" hidden>
+      <h2>금리 곡선 <span class="hint">만기별 Spot 금리 · 연 실효 %</span></h2>
+      <span class="badge" id="curve-source">예시 곡선</span>
+      <div class="curve-grid">
+        <div>
+          <div class="cfhead"><span>만기 (년)</span><span>Spot 금리 (%)</span><span></span></div>
+          <div class="scrollbox tall" id="curve-rows"></div>
+          <div class="btnrow">
+            <button class="btn" id="curve-add" type="button">+ 행 추가</button>
+            <button class="btn" id="curve-example" type="button">예시 곡선</button>
+            <button class="btn" id="curve-flat" type="button">전 만기 5% (검산용)</button>
+          </div>
+          <p class="note">기본값은 예시 곡선입니다. 점 사이는 Spot 금리를 선형 보간하고, 양 끝 밖은 끝값으로 평평하게 외삽합니다.</p>
+        </div>
+        <div>
+          <figure>
+            <div id="curve-chart"></div>
+            <figcaption id="curve-chart-cap"></figcaption>
+          </figure>
+          <label class="field" style="margin-top:12px"><span>CSV 붙여넣기 <em>만기,금리 한 줄씩</em></span>
+            <textarea id="curve-csv" placeholder="1,3.0&#10;5,3.9&#10;10,4.3" aria-label="곡선 CSV 붙여넣기"></textarea></label>
+          <button class="btn" id="curve-csv-apply" type="button">CSV 적용</button>
+          <p class="note">머리행이 있어도 됩니다. 금리 값이 모두 1 이하이면 소수(0.043 = 4.3%)로 보고 %로 바꿉니다.</p>
+          <div class="grid2" style="margin-top:14px">
+            <label class="field"><span>금감원 파일 곡선 종류</span>
+              <select id="curve-kind">
+                <option value="va" selected>조정 무위험 (변동성조정 VA)</option>
+                <option value="lp">조정 무위험 (유동성프리미엄 LP)</option>
+                <option value="base">기본 무위험</option>
+              </select></label>
+            <label class="field"><span>금감원 금리 파일 <em>.xlsm·.xlsx</em></span>
+              <input type="file" id="curve-file" accept=".xlsm,.xlsx"></label>
+          </div>
+          <p class="note">파일 안 금리기간구조 표의 Tenor·Spot 열을 읽어 곡선을 교체합니다. 10년까지는 월별 금리를, 그 뒤는 연 단위 금리를 씁니다. 파일은 브라우저 안에서만 처리합니다.</p>
+          <div class="err" id="curve-err"></div>
+          <div class="err" id="b-err3"></div>
+          <p class="status" id="curve-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 3단계 채권 결과 ============ -->
+  <section id="panel-3" role="tabpanel" aria-labelledby="tab-3" hidden>
+    <div class="panel-intro"><h2>3단계 · 채권 결과</h2>
+      <p>1단계 채권 조건과 2단계 수익률 결정에 따른 가격과 민감도입니다. 조건을 바꾸면 바로 다시 계산됩니다.</p></div>
+    <div class="card">
+      <div class="hero" id="b-hero"></div>
+      <p class="note" id="b-summary" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>결제일 기준 가격 <span class="hint">경과이자 실제/실제</span></h2>
+      <table id="b-settle-table"></table>
+      <p class="note">고시가격(경과이자 제외)에 경과이자를 더한 값이 결제금액(경과이자 포함)입니다. 듀레이션과 DV01은 결제금액(경과이자 포함) 기준입니다.</p>
+    </div>
+    <div class="card">
+      <h2 id="b-shock-title">금리 충격 <span class="hint">수익률 평행이동</span></h2>
+      <table id="b-shock"></table>
+      <p class="note">근사 가격은 수정 듀레이션과 컨벡시티를 함께 쓴 2차 근사입니다. 가격은 고시가격(경과이자 제외) 기준입니다.</p>
+    </div>
+    <div class="card">
+      <h2 id="b-chart-title">가격–수익률 곡선</h2>
+      <figure>
+        <div class="legend"><span><i></i>실제 가격</span><span><i class="dash"></i>듀레이션 직선 근사</span></div>
+        <div id="b-chart"></div>
+        <figcaption id="b-chart-cap"></figcaption>
+      </figure>
+    </div>
+    <div class="card">
+      <h2>현금흐름</h2>
+      <div class="scrollbox"><table id="b-cf"></table></div>
+    </div>
+  </section>
+
+  <!-- ============ 4단계 부채 현금흐름 결정 ============ -->
+  <section id="panel-4" role="tabpanel" aria-labelledby="tab-4" hidden>
+    <div class="panel-intro"><h2>4단계 · 부채 현금흐름 결정</h2>
+      <p>앞 단계에서 만든 채권을 자산으로 놓고, 그 자산에 맞춰 부채 현금흐름을 정해 면역화하는 단계입니다.</p>
+      <p>자산 현금흐름은 채권에서 가져오고, 막아야 할 부채 현금흐름을 입력합니다. 판정은 다음 단계에서 합니다.</p></div>
+    <div class="card">
+      <h2>1단계 채권 가져오기</h2>
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn primary" id="b-to-asset" type="button" style="width:auto">이 채권의 현금흐름을 자산으로 보내기</button>
+      </div>
+      <p class="note" id="b-to-asset-note">평가이율은 수익률의 연 실효 환산값으로 함께 맞춥니다.</p>
+      <p class="note" id="asset-source-note" aria-live="polite"></p>
+      <p class="status" id="i-status" aria-live="polite"></p>
+    </div>
+    <div class="cols2">
+      <div class="card">
+        <h2>부채<span class="tag liab" style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px">LIABILITY</span></h2>
+        <div class="cfhead"><span>시점 (년)</span><span>금액</span><span></span></div>
+        <div id="liab-rows"></div>
+        <button class="btn" id="liab-add" type="button">+ 부채 행 추가</button>
+      </div>
+      <div class="card">
+        <h2>자산<span class="tag asset" style="font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:1px">ASSET</span></h2>
+        <div class="cfhead"><span>시점 (년)</span><span>금액</span><span></span></div>
+        <div id="asset-rows"></div>
+        <button class="btn" id="asset-add" type="button">+ 자산 행 추가</button>
+      </div>
+    </div>
+    <div class="err" id="i-err"></div>
+    <div class="btnrow">
+      <button class="btn" id="preset-dispersed" type="button">예시: 분산 자산</button>
+      <button class="btn" id="preset-identical" type="button">예시: 동일 현금흐름</button>
+    </div>
+  </section>
+
+  <!-- ============ 5단계 면역화 판정 ============ -->
+  <section id="panel-5" role="tabpanel" aria-labelledby="tab-5" hidden>
+    <div class="panel-intro"><h2>5단계 · 면역화 판정</h2>
+      <p>4단계 자산이 부채를 막는지 봅니다. 불충족인 조건에는 조치 한 줄이 붙습니다.</p></div>
+    <div class="card">
+      <h2>자산 · 부채 비교 <span class="hint">차이 = 자산 − 부채</span></h2>
+      <table id="i-compare"></table>
+    </div>
+    <div class="card">
+      <h2>듀레이션 갭 <span class="hint">자산 − 부채 · 0에 가까울수록 면역화에 가깝습니다</span></h2>
+      <div class="hero" id="i-gap"></div>
+      <p class="note" id="i-gap-note" aria-live="polite"></p>
+      <p class="note">현가 가중 듀레이션 갭 = (자산 현가 × 자산 듀레이션 − 부채 현가 × 부채 듀레이션) ÷ 부채 현가입니다. 잉여 변화 추정은 수정 듀레이션만 쓴 1차 근사이며, 컨벡시티 효과는 아래 금리 평행이동 표의 실제 잉여에서 확인합니다.</p>
+    </div>
+    <div class="card">
+      <h2>판정</h2>
+      <p class="sectionlabel">레딩턴 조건 (국소 면역화)</p>
+      <ul class="verdicts" id="i-redington"></ul>
+      <p class="note" id="i-redington-note">일치 판정 기준: 현가 차이 부채 현가의 0.1% 이내, 듀레이션 차이 0.01년 이내. 컨벡시티는 자산이 부채보다 엄격히 클 때만 충족입니다.</p>
+      <p class="sectionlabel">현금흐름 매칭과 완전면역화</p>
+      <ul class="verdicts" id="i-matching-verdict"></ul>
+      <p class="note">매칭은 같은 시점끼리 비교합니다. 앞선 시점 잉여를 이월해 뒤 부채를 덮는 경우는 반영하지 않습니다.</p>
+      <p class="note rebalance">금리가 움직이면 자산과 부채의 듀레이션이 서로 어긋나므로, 주기적으로 재조정(리밸런싱)해 조건을 다시 맞춰야 합니다.</p>
+    </div>
+    <div class="card">
+      <h2>시점별 매칭</h2>
+      <div class="scrollbox"><table id="i-matching"></table></div>
+    </div>
+    <div class="card">
+      <h2>금리 평행이동과 잉여 <span class="hint">잉여 = 자산 현가 − 부채 현가</span></h2>
+      <figure>
+        <div id="i-chart"></div>
+        <figcaption id="i-chart-cap"></figcaption>
+      </figure>
+      <table id="i-shock" style="margin-top:12px"></table>
+    </div>
+  </section>
+
+  <!-- ============ 6단계 자산 재배분 ============ -->
+  <section id="panel-6" role="tabpanel" aria-labelledby="tab-6" hidden>
+    <div class="panel-intro"><h2>6단계 · 자산 재배분</h2>
+      <p>5단계 면역화 판정에서 조건이 충족되지 않았다면, 부채는 그대로 고정한 채 자산을 재배분함으로써 면역화를 이루는 단계입니다. 후보 채권 두세 개를 섞어 부채의 현가와 듀레이션에 맞춥니다.</p>
+      <p>예: 부채가 10년 뒤 100이면, 5년 무이표와 15년 무이표를 현가 기준 반반 섞어 평균 듀레이션을 10년으로 맞출 수 있습니다.</p></div>
+    <div class="card">
+      <h2>자산 후보 배분 <span class="hint">부채 현가·듀레이션을 맞추는 비중</span></h2>
+      <div class="grid2" style="margin-bottom:12px">
+        <label class="field" style="margin-bottom:0"><span>후보 수</span>
+          <select id="cand-count">
+            <option value="2" selected>2개</option>
+            <option value="3">3개</option>
+          </select></label>
+        <label class="field" style="margin-bottom:0"><span>후보 3개일 때 기준</span>
+          <select id="cand-criterion">
+            <option value="spread" selected>비중 분산 (제곱합 최소)</option>
+            <option value="convexity">컨벡시티 최대 (공매도 없음)</option>
+          </select></label>
+      </div>
+      <div class="candgrid" id="candgrid"></div>
+      <p class="note">후보 채권은 액면 100, 쿠폰일 결제 기준입니다. 현금흐름으로 정의할 때는 「시점:금액」을 쉼표로 이어 씁니다(예: 5:100, 10:105). 비중은 현가 기준이고, 매입량은 채권이면 액면, 현금흐름이면 입력 단위의 배수입니다.</p>
+      <div class="err" id="solver-err"></div>
+      <div id="solver-result" style="margin-top:12px"></div>
+      <div class="btnrow">
+        <button class="btn primary" id="solver-to-asset" type="button" style="width:auto">배분 결과를 자산으로 보내고 5단계 판정 보기</button>
+      </div>
+      <p class="status" id="solver-status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <nav class="stepnav" aria-label="단계 이동">
+    <button class="btn" id="step-prev" type="button" hidden>← 이전 단계</button>
+    <span class="spacer" id="step-prev-spacer"></span>
+    <span class="where" id="step-where" aria-live="polite">1 / 6 · 채권 조건</span>
+    <button class="btn primary" id="step-next" type="button">다음: 수익률 결정 →</button>
+  </nav>
+
+  <footer>평행이동은 모든 만기의 금리가 같은 폭으로 움직이는 경우만 다룹니다. 경과이자는 실제/실제 기준이며 권리락(ex-coupon) 기간은 반영하지 않습니다. 세금·거래비용·재투자 위험도 반영하지 않습니다.</footer>
+</div>
+
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+function fmt(x, d){
+  if (!isFinite(x)) return "—";
+  return x.toLocaleString("ko-KR",{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+function fmtSigned(x, d){
+  if (!isFinite(x)) return "—";
+  return (x>0?"+":"") + fmt(x,d);
+}
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+/* ---------- 단계 ---------- */
+var STEP_NAMES=["채권 조건","수익률 결정","채권 결과","부채 현금흐름 결정","면역화 판정","자산 재배분"];
+var currentStep=1;
+function showStep(n){
+  currentStep=Math.max(1,Math.min(6,n));
+  for (var i=1;i<=6;i++){
+    $("panel-"+i).hidden = i!==currentStep;
+    $("tab-"+i).setAttribute("aria-selected", i===currentStep ? "true" : "false");
+  }
+  $("step-where").textContent=currentStep+" / 6 · "+STEP_NAMES[currentStep-1];
+  $("step-prev").hidden = currentStep===1;
+  $("step-prev-spacer").hidden = currentStep!==1;
+  var next=$("step-next");
+  if (currentStep===6){
+    next.textContent="처음으로 돌아가기";
+  } else {
+    next.textContent="다음: "+STEP_NAMES[currentStep]+" →";
+  }
+  window.scrollTo(0,0);
+}
+for (var ti=1;ti<=6;ti++){
+  (function(n){ $("tab-"+n).addEventListener("click",function(){ showStep(n); }); })(ti);
+}
+$("step-prev").addEventListener("click",function(){ showStep(currentStep-1); });
+$("step-next").addEventListener("click",function(){
+  showStep(currentStep===6 ? 1 : currentStep+1);
+});
+
+/* ---------- chart helper ---------- */
+function lineChart(opts){
+  var W=720,H=340,pl=64,pr=16,pt=14,pb=42;
+  var xs=[],ys=[];
+  opts.series.forEach(function(s){ s.pts.forEach(function(p){ xs.push(p[0]); ys.push(p[1]); }); });
+  if (opts.zeroLine) ys.push(0);
+  var xmin=Math.min.apply(null,xs), xmax=Math.max.apply(null,xs);
+  var ymin=Math.min.apply(null,ys), ymax=Math.max.apply(null,ys);
+  if (xmax-xmin < 1e-12){ xmax+=0.5; xmin-=0.5; }
+  if (ymax-ymin < 1e-12){ ymax+=0.5; ymin-=0.5; }
+  var ypad=(ymax-ymin)*0.12; ymax+=ypad; ymin-=ypad;
+  function X(x){ return pl + (x-xmin)/(xmax-xmin)*(W-pl-pr); }
+  function Y(y){ return pt + (ymax-y)/(ymax-ymin)*(H-pt-pb); }
+  var out='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opts.label||"차트")+'">';
+  var i,tv;
+  for(i=0;i<=4;i++){
+    tv=ymin+(ymax-ymin)*i/4;
+    out+='<line x1="'+pl+'" y1="'+Y(tv)+'" x2="'+(W-pr)+'" y2="'+Y(tv)+'" stroke="var(--grid)" stroke-width="1"/>';
+    out+='<text x="'+(pl-8)+'" y="'+(Y(tv)+4)+'" text-anchor="end" font-size="12" fill="var(--muted)">'+esc(opts.yFmt(tv))+'</text>';
+  }
+  for(i=0;i<=4;i++){
+    tv=xmin+(xmax-xmin)*i/4;
+    out+='<text x="'+X(tv)+'" y="'+(H-pb+20)+'" text-anchor="middle" font-size="12" fill="var(--muted)">'+esc(opts.xFmt(tv))+'</text>';
+  }
+  out+='<text x="'+((pl+W-pr)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="12" fill="var(--muted)">'+esc(opts.xTitle)+'</text>';
+  if (opts.zeroLine && ymin<0 && ymax>0){
+    out+='<line x1="'+pl+'" y1="'+Y(0)+'" x2="'+(W-pr)+'" y2="'+Y(0)+'" stroke="var(--muted)" stroke-width="1.4"/>';
+  }
+  opts.series.forEach(function(s){
+    var d=s.pts.map(function(p,j){ return (j?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1); }).join(" ");
+    out+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2.6"'+(s.dash?' stroke-dasharray="6 5"':'')+' stroke-linejoin="round"/>';
+  });
+  if (opts.marker){
+    out+='<circle cx="'+X(opts.marker[0])+'" cy="'+Y(opts.marker[1])+'" r="5" fill="var(--panel)" stroke="var(--chart)" stroke-width="2.6"/>';
+  }
+  out+="</svg>";
+  return out;
+}
+
+/* ---------- 날짜 (UTC 기준) ---------- */
+function parseDate(v){
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||"");
+  if (!m) return null;
+  var d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+  return isNaN(d.getTime()) ? null : d;
+}
+function isoDate(d){
+  return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+
+    String(d.getUTCDate()).padStart(2,"0");
+}
+function addMonths(d, months){
+  var y=d.getUTCFullYear(), mo=d.getUTCMonth()+months, day=d.getUTCDate();
+  var first=new Date(Date.UTC(y,mo,1));
+  var lastDay=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  return new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),Math.min(day,lastDay)));
+}
+function daysBetween(a,b){ return Math.round((b.getTime()-a.getTime())/86400000); }
+
+/* ---------- 수익률 결정과 금리 곡선 ---------- */
+var discountMode = "single";           // "single" | "curve"
+var EXAMPLE_CURVE = [
+  {t:1,r:3.0},{t:2,r:3.3},{t:3,r:3.5},{t:5,r:3.9},
+  {t:7,r:4.1},{t:10,r:4.3},{t:20,r:4.6},{t:30,r:4.7}
+];
+var curvePoints = EXAMPLE_CURVE.map(function(p){ return {t:p.t,r:p.r}; });
+var curveSource = "예시 곡선";
+var fssCurve = null;                   // 금감원 파일에서 읽은 {base,lp,va,label,date}
+
+function validCurvePoints(){
+  var pts=curvePoints.filter(function(p){
+    return isFinite(p.t)&&isFinite(p.r)&&p.t>=0&&p.r>-100;
+  }).slice().sort(function(a,b){ return a.t-b.t; });
+  var out=[];
+  pts.forEach(function(p){
+    if (out.length && Math.abs(out[out.length-1].t-p.t)<1e-12) out[out.length-1]=p;
+    else out.push(p);
+  });
+  return out;
+}
+function curveValid(){ return validCurvePoints().length>=1; }
+function spotAt(t, shift){
+  var pts=validCurvePoints();
+  if (!pts.length) return NaN;
+  shift=shift||0;
+  if (t<=pts[0].t) return pts[0].r/100+shift;
+  var last=pts[pts.length-1];
+  if (t>=last.t) return last.r/100+shift;
+  for (var i=1;i<pts.length;i++){
+    if (t<=pts[i].t){
+      var a=pts[i-1], b=pts[i], f=(t-a.t)/(b.t-a.t);
+      return (a.r+(b.r-a.r)*f)/100+shift;
+    }
+  }
+  return last.r/100+shift;
+}
+/* 현금흐름 지표: spotFn(t)는 연 실효 Spot. 수정 듀레이션·컨벡시티는 곡선 평행이동 기준 */
+function cfMetrics(rows, spotFn){
+  var pv=0,mac=0,modNum=0,convNum=0;
+  rows.forEach(function(r){
+    var s=spotFn(r.t);
+    var p=r.amt*Math.pow(1+s,-r.t);
+    pv+=p; mac+=r.t*p;
+    modNum+=r.t*p/(1+s);
+    convNum+=r.t*(r.t+1)*p/Math.pow(1+s,2);
+  });
+  if (!(pv>0)) return {pv:pv,mac:NaN,mod:NaN,conv:NaN};
+  return {pv:pv,mac:mac/pv,mod:modNum/pv,conv:convNum/pv};
+}
+function immSpotFn(shift){
+  if (discountMode==="curve") return function(t){ return spotAt(t,shift); };
+  var i=parseFloat($("i-rate").value)/100+(shift||0);
+  return function(){ return i; };
+}
+function durBasis(m){ return discountMode==="curve" ? m.mod : m.mac; }
+function durBasisName(){ return discountMode==="curve" ? "수정 듀레이션" : "듀레이션"; }
+
+function setCurveSource(label){
+  curveSource=label;
+  $("curve-source").textContent=label;
+}
+function renderCurveRows(){
+  $("curve-rows").innerHTML=curvePoints.map(function(p,i){
+    return '<div class="cfrow">'+
+      '<input type="number" step="any" min="0" inputmode="decimal" aria-label="만기 년" data-ci="'+i+'" data-f="t" value="'+p.t+'">'+
+      '<input type="number" step="any" inputmode="decimal" aria-label="Spot 금리 퍼센트" data-ci="'+i+'" data-f="r" value="'+p.r+'">'+
+      '<button type="button" class="del" aria-label="곡선 행 삭제" data-cdel="'+i+'">×</button></div>';
+  }).join("");
+  document.querySelectorAll("#curve-rows input").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      curvePoints[+inp.dataset.ci][inp.dataset.f]=parseFloat(inp.value);
+      if (curveSource.indexOf("사용자 편집")!==0) setCurveSource("사용자 편집 곡선");
+      calcAll();
+    });
+  });
+  document.querySelectorAll("#curve-rows [data-cdel]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      if (curvePoints.length<=1) return;
+      curvePoints.splice(+btn.dataset.cdel,1);
+      setCurveSource("사용자 편집 곡선");
+      renderCurveRows(); calcAll();
+    });
+  });
+}
+function drawCurveChart(){
+  if (discountMode!=="curve") return;
+  var pts=validCurvePoints();
+  if (!pts.length){ $("curve-chart").innerHTML=""; $("curve-chart-cap").textContent=""; return; }
+  var xmax=Math.min(Math.max(pts[pts.length-1].t,10),30);
+  var line=[];
+  for (var i=0;i<=60;i++){
+    var t=xmax*i/60;
+    line.push([t,spotAt(t,0)*100]);
+  }
+  $("curve-chart").innerHTML=lineChart({
+    label:"만기별 Spot 금리 곡선", xTitle:"만기 (년)",
+    xFmt:function(v){return fmt(v,0)+"년";}, yFmt:function(v){return fmt(v,1)+"%";},
+    series:[{pts:line,color:"var(--chart)"}]
+  });
+  $("curve-chart-cap").textContent=curveSource+" · Spot 1년 "+fmt(spotAt(1,0)*100,2)+
+    "% · 10년 "+fmt(spotAt(10,0)*100,2)+"% · 30년 "+fmt(spotAt(30,0)*100,2)+"%"+
+    (pts[pts.length-1].t>30?" (그림은 30년까지)":"")+".";
+}
+$("curve-add").addEventListener("click",function(){
+  var last=curvePoints[curvePoints.length-1];
+  curvePoints.push({t:(isFinite(last.t)?last.t:0)+5,r:isFinite(last.r)?last.r:4});
+  setCurveSource("사용자 편집 곡선");
+  renderCurveRows(); calcAll();
+});
+$("curve-example").addEventListener("click",function(){
+  curvePoints=EXAMPLE_CURVE.map(function(p){ return {t:p.t,r:p.r}; });
+  setCurveSource("예시 곡선");
+  $("curve-status").textContent="예시 곡선으로 되돌렸습니다.";
+  renderCurveRows(); calcAll();
+});
+$("curve-flat").addEventListener("click",function(){
+  curvePoints=[{t:1,r:5},{t:10,r:5},{t:30,r:5}];
+  setCurveSource("전 만기 5% 평평한 곡선 (검산용)");
+  $("curve-status").textContent="전 만기 5% 곡선입니다. 단일 수익률·평가이율 5% 결과와 같아야 합니다.";
+  renderCurveRows(); calcAll();
+});
+$("curve-csv-apply").addEventListener("click",function(){
+  var err=$("curve-err");
+  function fail(msg){ err.textContent=msg; err.className="err show"; }
+  var text=$("curve-csv").value.trim();
+  if (!text){ fail("붙여넣을 CSV가 비어 있습니다. 「만기,금리」를 한 줄씩 넣어 주세요."); return; }
+  var lines=text.split(/\r?\n/).map(function(s){return s.trim();}).filter(Boolean);
+  var tenorCol=0, rateCol=1, start=0;
+  var firstCells=lines[0].split(/[,;\t]+|\s+/).filter(Boolean);
+  if (firstCells.length && isNaN(parseFloat(firstCells[0]))){
+    start=1;
+    firstCells.forEach(function(h,i){
+      var hl=h.toLowerCase();
+      if (hl.indexOf("tenor")>=0||h.indexOf("만기")>=0) tenorCol=i;
+    });
+    rateCol=-1;
+    firstCells.forEach(function(h,i){
+      if (rateCol<0 && i!==tenorCol && h.toLowerCase().indexOf("spot")>=0) rateCol=i;
+    });
+    if (rateCol<0) rateCol=(tenorCol===0?1:0);
+  }
+  var rows=[];
+  for (var li=start;li<lines.length;li++){
+    var cells=lines[li].split(/[,;\t]+|\s+/).filter(Boolean);
+    var t=parseFloat(cells[tenorCol]), r=parseFloat(cells[rateCol]);
+    if (isFinite(t)&&isFinite(r)&&t>=0) rows.push({t:t,r:r});
+  }
+  if (!rows.length){
+    fail("CSV에서 만기와 금리를 읽지 못했습니다. 「1,3.0」처럼 만기(년)와 금리(%)를 한 줄씩 넣어 주세요.");
+    return;
+  }
+  var maxAbs=Math.max.apply(null,rows.map(function(p){return Math.abs(p.r);}));
+  var decimal=maxAbs<=1;
+  if (decimal) rows.forEach(function(p){ p.r=Math.round(p.r*100*1000000)/1000000; });
+  rows.sort(function(a,b){return a.t-b.t;});
+  curvePoints=rows;
+  setCurveSource("CSV 붙여넣기 곡선 ("+rows.length+"개 만기)");
+  err.textContent=""; err.className="err";
+  $("curve-status").textContent="CSV 곡선 "+rows.length+"개 만기를 적용했습니다."+
+    (decimal?" 금리 값은 소수로 보고 %로 바꿨습니다.":"");
+  renderCurveRows(); calcAll();
+});
+
+/* ---------- 금감원 파일 읽기 (전통형 프라이싱 도구와 같은 방식) ---------- */
+function xmlUnescape(s){
+  return String(s).replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"')
+    .replace(/&apos;/g,"'").replace(/&#(\d+);/g,function(m,c){return String.fromCharCode(+c);})
+    .replace(/&amp;/g,"&");
+}
+function colIndexFromRef(ref){
+  var letters=/^[A-Z]+/.exec(ref)[0], idx=0;
+  for (var i=0;i<letters.length;i++) idx=idx*26+(letters.charCodeAt(i)-64);
+  return idx-1;
+}
+function parseSharedStrings(xml){
+  var out=[], m, re=/<si>([\s\S]*?)<\/si>/g;
+  while ((m=re.exec(xml))!==null){
+    var texts=[], tm, tre=/<t[^>]*>([\s\S]*?)<\/t>/g;
+    while ((tm=tre.exec(m[1]))!==null) texts.push(xmlUnescape(tm[1]));
+    out.push(texts.join(""));
+  }
+  return out;
+}
+function parseSheetRows(xml, shared){
+  var rows={}, m, re=/<row[^>]*\br="(\d+)"[^>]*>([\s\S]*?)<\/row>/g;
+  while ((m=re.exec(xml))!==null){
+    var rowNum=parseInt(m[1],10), cells={}, cm;
+    var cre=/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    while ((cm=cre.exec(m[2]))!==null){
+      var attrs=cm[1], inner=cm[2]||"";
+      var refM=/\br="([A-Z]+\d+)"/.exec(attrs);
+      if (!refM) continue;
+      var typeM=/\bt="([^"]+)"/.exec(attrs), type=typeM?typeM[1]:"n";
+      var val=null, vm=/<v>([\s\S]*?)<\/v>/.exec(inner);
+      if (type==="s" && vm) val=shared[parseInt(vm[1],10)];
+      else if (type==="inlineStr"){
+        var texts=[], tm, tre=/<t[^>]*>([\s\S]*?)<\/t>/g;
+        while ((tm=tre.exec(inner))!==null) texts.push(xmlUnescape(tm[1]));
+        val=texts.join("");
+      } else if (vm){
+        var num=parseFloat(vm[1]);
+        val=isFinite(num)?num:xmlUnescape(vm[1]);
+      }
+      if (val!==null && val!==undefined) cells[colIndexFromRef(refM[1])]=val;
+    }
+    rows[rowNum]=cells;
+  }
+  return rows;
+}
+var FSS_MONTHLY_UNTIL_YEARS=10;
+function extractCurveFromRows(rows){
+  var headerRow=null, tenorCol=null;
+  Object.keys(rows).forEach(function(rk){
+    var cells=rows[rk];
+    Object.keys(cells).forEach(function(ck){
+      var c=parseInt(ck,10);
+      if (cells[c]==="Tenor(년)" && cells[c+1]==="Tenor(월)" && headerRow===null){
+        headerRow=parseInt(rk,10); tenorCol=c;
+      }
+    });
+  });
+  if (headerRow===null) return null;
+  var spotCols=[];
+  Object.keys(rows[headerRow]).forEach(function(ck){
+    var c=parseInt(ck,10);
+    if (c>tenorCol && rows[headerRow][c]==="Spot(Discrete)") spotCols.push(c);
+  });
+  spotCols.sort(function(x,y){return x-y;});
+  if (spotCols.length<4) return null;
+  // Spot 열 순서: 자산평가용, 기본 무위험, 유동성프리미엄(LP), 변동성조정(VA), 금리충격…
+  var cols={base:spotCols[1], lp:spotCols[2], va:spotCols[3]};
+  // 10년까지는 파일의 월별 금리를 그대로 쓰고, 그 뒤는 연 단위만 쓴다 (10년 이후는 직선 보간 오차가 0.1bp 미만).
+  // 파일에 없는 만기(예: 0년)는 만들지 않는다. 곡선 밖은 spotAt이 끝값으로 평평하게 잇는다.
+  var curve={base:[],lp:[],va:[]}, found=0, monthCol=tenorCol+1, seen={};
+  Object.keys(rows).forEach(function(rk){
+    if (parseInt(rk,10)<=headerRow) return;
+    var cells=rows[rk], tenor=cells[tenorCol];
+    if (typeof tenor!=="number") return;
+    var months=typeof cells[monthCol]==="number" ? Math.round(cells[monthCol]) : Math.round(tenor*12);
+    if (Math.abs(months/12-tenor)>0.01) months=Math.round(tenor*12);
+    if (months<0||months>1440||seen[months]) return;
+    if (months>FSS_MONTHLY_UNTIL_YEARS*12 && months%12!==0) return;
+    var t=Math.round(months/12*1000000)/1000000, any=false;
+    ["base","lp","va"].forEach(function(k){
+      if (typeof cells[cols[k]]==="number"){ curve[k].push({t:t,v:cells[cols[k]]}); any=true; }
+    });
+    if (any) seen[months]=true;
+    if (typeof cells[cols.va]==="number") found++;
+  });
+  ["base","lp","va"].forEach(function(k){ curve[k].sort(function(x,y){ return x.t-y.t; }); });
+  var va1=null;
+  curve.va.forEach(function(p){ if (Math.abs(p.t-1)<1e-6) va1=p.v; });
+  if (found<30 || va1===null || va1<-0.05 || va1>0.3)
+    return null;
+  var dateStr="";
+  Object.keys(rows).forEach(function(rk){
+    if (parseInt(rk,10)>=headerRow || dateStr) return;
+    var cells=rows[rk];
+    Object.keys(cells).forEach(function(ck){
+      var c=parseInt(ck,10);
+      if (cells[c]==="산출시점"){
+        for (var cc=c+1;cc<c+12 && !dateStr;cc++){
+          if (typeof cells[cc]==="number" && cells[cc]>20000 && cells[cc]<80000){
+            var d=new Date(Date.UTC(1899,11,30)+Math.round(cells[cc])*86400000);
+            dateStr=d.getUTCFullYear()+"-"+
+              String(d.getUTCMonth()+1).padStart(2,"0")+"-"+
+              String(d.getUTCDate()).padStart(2,"0");
+          }
+        }
+      }
+    });
+  });
+  curve.date=dateStr;
+  return curve;
+}
+function unzipEntries(buf){
+  var view=new DataView(buf), len=buf.byteLength, eocd=-1;
+  for (var i=len-22;i>=Math.max(0,len-66000);i--){
+    if (view.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
+  if (eocd<0) throw new Error("zip 구조를 찾지 못했습니다.");
+  var count=view.getUint16(eocd+10,true), cdOff=view.getUint32(eocd+16,true);
+  var entries={}, pos=cdOff, dec=new TextDecoder("utf-8");
+  for (var e=0;e<count;e++){
+    if (view.getUint32(pos,true)!==0x02014b50) break;
+    var method=view.getUint16(pos+10,true);
+    var compSize=view.getUint32(pos+20,true);
+    var nameLen=view.getUint16(pos+28,true);
+    var extraLen=view.getUint16(pos+30,true);
+    var commentLen=view.getUint16(pos+32,true);
+    var localOff=view.getUint32(pos+42,true);
+    var name=dec.decode(new Uint8Array(buf,pos+46,nameLen));
+    entries[name]={method:method,compSize:compSize,localOff:localOff};
+    pos+=46+nameLen+extraLen+commentLen;
+  }
+  return entries;
+}
+function readZipEntry(buf, entry){
+  var view=new DataView(buf), pos=entry.localOff;
+  if (view.getUint32(pos,true)!==0x04034b50) return Promise.reject(new Error("파일 구조 오류"));
+  var nameLen=view.getUint16(pos+26,true), extraLen=view.getUint16(pos+28,true);
+  var start=pos+30+nameLen+extraLen;
+  var comp=buf.slice(start,start+entry.compSize);
+  if (entry.method===0) return Promise.resolve(comp);
+  if (entry.method!==8) return Promise.reject(new Error("지원하지 않는 압축 방식입니다."));
+  if (typeof DecompressionStream==="undefined")
+    return Promise.reject(new Error("이 브라우저는 파일 압축 해제를 지원하지 않습니다."));
+  var stream=new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Response(stream).arrayBuffer();
+}
+function parseFssFile(buf, fileName){
+  var entries=unzipEntries(buf), dec=new TextDecoder("utf-8");
+  function entryText(name){
+    if (!entries[name]) return Promise.resolve("");
+    return readZipEntry(buf,entries[name]).then(function(b){ return dec.decode(b); });
+  }
+  return Promise.all([entryText("xl/workbook.xml"),
+    entryText("xl/_rels/workbook.xml.rels"),
+    entryText("xl/sharedStrings.xml")]).then(function(parts){
+    var wbXml=parts[0], relsXml=parts[1], shared=parseSharedStrings(parts[2]);
+    var rels={}, rm, rre=/<Relationship\s+([^>]*?)\/>/g;
+    while ((rm=rre.exec(relsXml))!==null){
+      var idM=/\bId="([^"]+)"/.exec(rm[1]), tgM=/\bTarget="([^"]+)"/.exec(rm[1]);
+      if (idM&&tgM) rels[idM[1]]=tgM[1];
+    }
+    var sheets=[], sm, sre=/<sheet\s+([^>]*?)\/>/g;
+    while ((sm=sre.exec(wbXml))!==null){
+      var nameM=/\bname="([^"]+)"/.exec(sm[1]);
+      var ridM=/\br:id="([^"]+)"/.exec(sm[1]);
+      if (nameM&&ridM&&rels[ridM[1]]){
+        var target=rels[ridM[1]].replace(/^\//,"");
+        if (target.indexOf("xl/")!==0) target="xl/"+target;
+        sheets.push({name:xmlUnescape(nameM[1]), path:target});
+      }
+    }
+    if (!sheets.length){
+      Object.keys(entries).forEach(function(name){
+        if (/^xl\/worksheets\/sheet\d+\.xml$/.test(name))
+          sheets.push({name:name,path:name});
+      });
+    }
+    var chain=Promise.resolve(null);
+    sheets.forEach(function(sh){
+      chain=chain.then(function(found){
+        if (found) return found;
+        return entryText(sh.path).then(function(xml){
+          if (!xml) return null;
+          var curve=extractCurveFromRows(parseSheetRows(xml,shared));
+          if (curve) curve.sheetName=sh.name;
+          return curve;
+        });
+      });
+    });
+    return chain.then(function(curve){
+      if (!curve) throw new Error("금리기간구조 표(Tenor·Spot 열)를 찾지 못했습니다. 금감원 할인율 파일인지 확인해 주세요.");
+      curve.label=fileName;
+      if (!curve.date) curve.date="파일에서 확인 못 함";
+      return curve;
+    });
+  });
+}
+var CURVE_KIND_LABEL={base:"기본 무위험",lp:"유동성프리미엄 LP",va:"변동성조정 VA"};
+function applyFssCurve(){
+  if (!fssCurve) return;
+  var kind=$("curve-kind").value, arr=fssCurve[kind];
+  curvePoints=arr.map(function(p){
+    return {t:p.t, r:Math.round(p.v*100*1000000)/1000000};
+  });
+  setCurveSource("금융감독원 파일 · "+CURVE_KIND_LABEL[kind]+" · 산출시점 "+fssCurve.date);
+  renderCurveRows(); calcAll();
+}
+$("curve-kind").addEventListener("change",function(){
+  if (fssCurve){
+    applyFssCurve();
+    $("curve-status").textContent=CURVE_KIND_LABEL[$("curve-kind").value]+" 곡선으로 바꿨습니다.";
+  } else {
+    $("curve-status").textContent="금감원 파일을 불러온 뒤에 곡선 종류가 적용됩니다.";
+  }
+});
+$("curve-file").addEventListener("change",function(){
+  var f=this.files[0]; if (!f) return;
+  var err=$("curve-err");
+  err.textContent=""; err.className="err";
+  $("curve-status").textContent="파일을 읽는 중입니다…";
+  f.arrayBuffer().then(function(buf){
+    return parseFssFile(buf,f.name);
+  }).then(function(curve){
+    fssCurve=curve;
+    applyFssCurve();
+    $("curve-status").textContent="불러왔습니다. "+f.name+" · 산출시점 "+curve.date+
+      " · 만기 "+fmt(curve.va[0].t,2)+"~"+fmt(curve.va[curve.va.length-1].t,0)+"년 ("+curve.va.length+"개 만기) "+
+      CURVE_KIND_LABEL[$("curve-kind").value]+" 곡선으로 교체했습니다.";
+  }).catch(function(e){
+    $("curve-status").textContent="";
+    err.textContent="파일을 읽지 못했습니다. "+(e&&e.message?e.message:"형식이 맞지 않습니다.")+
+      " 기존 곡선은 그대로 둡니다.";
+    err.className="err show";
+  });
+});
+
+/* ---------- 수익률 결정 전환 ---------- */
+function setMode(mode){
+  discountMode=mode;
+  var curve=mode==="curve";
+  $("mode-single").setAttribute("aria-pressed",curve?"false":"true");
+  $("mode-curve").setAttribute("aria-pressed",curve?"true":"false");
+  $("curve-card").hidden=!curve;
+  $("single-card").hidden=curve;
+  $("b-yield").disabled=curve;
+  $("i-rate").disabled=curve;
+  $("mode-note").textContent=curve
+    ? "채권과 면역화 현가를 만기별 Spot 곡선으로 할인합니다."
+    : "채권 수익률과 면역화 평가이율로 할인합니다.";
+  $("b-mode-note").textContent=curve
+    ? "곡선 모드에서는 수익률 대신 Spot 곡선으로 할인합니다. 수정 듀레이션과 컨벡시티는 곡선 평행이동 기준입니다."
+    : "수익률은 지급 주기 복리 기준 연 명목수익률입니다.";
+  $("b-to-asset-note").textContent=curve
+    ? "곡선 모드를 유지한 채 현금흐름만 자산으로 보냅니다."
+    : "평가이율은 수익률의 연 실효 환산값으로 함께 맞춥니다.";
+  $("i-mode-note").textContent=curve
+    ? "곡선 모드에서는 평가이율 대신 Spot 곡선으로 할인합니다. 듀레이션 판정은 수정 듀레이션(곡선 평행이동) 기준입니다."
+    : "단일 평가이율로 자산과 부채를 할인합니다.";
+  $("b-shock-title").innerHTML=curve
+    ? '금리 충격 <span class="hint">곡선 평행이동</span>'
+    : '금리 충격 <span class="hint">수익률 평행이동</span>';
+  $("b-chart-title").textContent=curve?"가격–곡선 평행이동":"가격–수익률 곡선";
+  $("i-redington-note").textContent=curve
+    ? "일치 판정 기준: 현가 차이 부채 현가의 0.1% 이내, 수정 듀레이션 차이 0.01 이내. 컨벡시티는 자산이 부채보다 엄격히 클 때만 충족입니다."
+    : "일치 판정 기준: 현가 차이 부채 현가의 0.1% 이내, 듀레이션 차이 0.01년 이내. 컨벡시티는 자산이 부채보다 엄격히 클 때만 충족입니다.";
+  calcAll();
+}
+$("mode-single").addEventListener("click",function(){ setMode("single"); });
+$("mode-curve").addEventListener("click",function(){ setMode("curve"); });
+
+/* ---------- 1단계 채권 ---------- */
+var bondState = null;
+
+function bondSchedule(settle, maturity, freq){
+  var pm=12/freq, n=0;
+  while (addMonths(maturity,-n*pm).getTime()>settle.getTime() && n<1200) n++;
+  var prev=addMonths(maturity,-n*pm);
+  var next=addMonths(maturity,-(n-1)*pm);
+  var periodDays=daysBetween(prev,next);
+  var accruedDays=daysBetween(prev,settle);
+  var w=daysBetween(settle,next)/periodDays;   // 다음 쿠폰까지 남은 기간 비율
+  return {n:n,prev:prev,next:next,periodDays:periodDays,accruedDays:accruedDays,w:w,pm:pm};
+}
+function bondRows(face, couponRate, freq, sched, maturity){
+  var cpn=face*couponRate/freq, rows=[];
+  for (var j=0;j<sched.n;j++){
+    rows.push({
+      t:(sched.w+j)/freq,
+      date:addMonths(maturity,-(sched.n-1-j)*sched.pm),
+      amt:cpn+(j===sched.n-1?face:0)
+    });
+  }
+  return rows;
+}
+function bondDirtyPrice(rows, shift){
+  // shift: 단일 모드에서는 수익률 변화, 곡선 모드에서는 곡선 평행이동 (소수)
+  var y=parseFloat($("b-yield").value)/100+(shift||0);
+  var freq=parseInt($("b-freq").value,10), p=0;
+  rows.forEach(function(r){
+    p+= discountMode==="curve"
+      ? r.amt*Math.pow(1+spotAt(r.t,shift||0),-r.t)
+      : r.amt*Math.pow(1+y/freq,-freq*r.t);
+  });
+  return p;
+}
+function bondMetrics(rows, y, freq){
+  var P=bondDirtyPrice(rows,0), mac=0, mod, conv;
+  if (discountMode==="curve"){
+    var m=cfMetrics(rows,function(t){ return spotAt(t,0); });
+    return {price:P,mac:m.mac,mod:m.mod,conv:m.conv,dv01:m.mod*P*0.0001};
+  }
+  var convNum=0;
+  rows.forEach(function(r){
+    var pv=r.amt*Math.pow(1+y/freq,-freq*r.t);
+    mac+=r.t*pv;
+    convNum+=r.t*(r.t+1/freq)*pv;
+  });
+  mac/=P;
+  conv=convNum/(P*Math.pow(1+y/freq,2));
+  mod=mac/(1+y/freq);
+  return {price:P,mac:mac,mod:mod,conv:conv,dv01:mod*P*0.0001};
+}
+
+function syncMatFromDates(){
+  var s=parseDate($("b-settle").value), m=parseDate($("b-maturity").value);
+  if (s&&m&&m>s) $("b-mat").value=Math.round(daysBetween(s,m)/365.2425*100)/100;
+}
+
+function calcBond(){
+  var face=parseFloat($("b-face").value);
+  var coupon=parseFloat($("b-coupon").value)/100, y=parseFloat($("b-yield").value)/100;
+  var freq=parseInt($("b-freq").value,10);
+  var settle=parseDate($("b-settle").value), maturity=parseDate($("b-maturity").value);
+  var err=$("b-err"), msg="";
+  if (!(face>0)) msg="액면가는 0보다 커야 합니다.";
+  else if (!isFinite(coupon)||coupon<0) msg="쿠폰율은 0 이상으로 입력해 주세요.";
+  else if (!settle||!maturity) msg="결제일과 만기일을 입력해 주세요.";
+  else if (settle.getTime()>=maturity.getTime()) msg="결제일은 만기일보다 앞서야 합니다.";
+  else if (discountMode==="single"&&(!isFinite(y)||y<=-freq)) msg="수익률은 "+(-freq*100)+"%보다 커야 합니다.";
+  else if (discountMode==="curve"&&!curveValid()) msg="금리 곡선에 만기와 금리를 한 행 이상 입력해 주세요.";
+  err.textContent=msg; err.className="err"+(msg?" show":"");
+  ["b-err2","b-err3"].forEach(function(id){
+    var e=$(id); e.textContent=msg; e.className="err"+(msg?" show":"");
+  });
+  if (msg){ bondState=null; updateAssetNote(); return; }
+
+  var sched=bondSchedule(settle,maturity,freq);
+  var rows=bondRows(face,coupon,freq,sched,maturity);
+  var m=bondMetrics(rows,y,freq);
+  var cpnPer=face*coupon/freq;
+  var accrued=cpnPer*sched.accruedDays/sched.periodDays;
+  var clean=m.price-accrued;
+  bondState={rows:rows,y:y,freq:freq,face:face,clean:clean,dirty:m.price,accrued:accrued};
+
+  $("b-hero").innerHTML =
+    '<div class="stat main"><div class="k">고시가격(경과이자 제외)</div><div class="v num">'+fmt(clean,2)+'</div><div class="u">액면 '+fmt(face,2)+' 대비 '+fmt(clean/face*100,2)+'% · 결제금액(경과이자 포함) '+fmt(m.price,2)+'</div></div>'+
+    '<div class="stat"><div class="k">맥컬레이 듀레이션</div><div class="v num">'+fmt(m.mac,4)+'</div><div class="u">년 (결제일 기준)</div></div>'+
+    '<div class="stat"><div class="k">수정 듀레이션</div><div class="v num">'+fmt(m.mod,4)+'</div><div class="u">'+(discountMode==="curve"?"곡선":"수익률")+' 1%p 상승 시 약 −'+fmt(m.mod,2)+'%</div></div>'+
+    '<div class="stat"><div class="k">컨벡시티 · DV01</div><div class="v num">'+fmt(m.conv,2)+'</div><div class="u">DV01 '+fmt(m.dv01,4)+' (1bp당)</div></div>';
+  $("b-summary").textContent =
+    "결제일 "+isoDate(settle)+", 남은 쿠폰 "+sched.n+"회, 회당 쿠폰 "+fmt(cpnPer,4)+
+    ", 만기일 "+isoDate(maturity)+". "+
+    (Math.abs(clean-face)<0.005 ? "고시가격(경과이자 제외)은 액면가와 같습니다."
+      : clean>face ? "고시가격(경과이자 제외)은 액면가보다 비쌉니다(프리미엄)."
+      : "고시가격(경과이자 제외)은 액면가보다 쌉니다(디스카운트).")+
+    (discountMode==="curve" ? " "+curveSource+"으로 할인했습니다." : "");
+
+  $("b-settle-table").innerHTML="<tbody>"+
+    "<tr><td>직전 쿠폰일</td><td>"+isoDate(sched.prev)+"</td></tr>"+
+    "<tr><td>다음 쿠폰일</td><td>"+isoDate(sched.next)+"</td></tr>"+
+    "<tr><td>경과일수</td><td>"+sched.accruedDays+"일 / 쿠폰기간 "+sched.periodDays+"일</td></tr>"+
+    "<tr><td>경과이자</td><td>"+fmt(accrued,4)+"</td></tr>"+
+    "<tr><td>결제금액(경과이자 포함)</td><td>"+fmt(m.price,2)+"</td></tr>"+
+    "<tr class='hl'><td>고시가격(경과이자 제외)</td><td>"+fmt(clean,2)+"</td></tr>"+
+    "</tbody>";
+
+  var shocks=[-2,-1,-0.5,0,0.5,1,2];
+  var html="<thead><tr><th>충격</th><th>"+(discountMode==="curve"?"곡선 이동":"수익률")+
+    "</th><th>가격</th><th>변화</th><th>변화율</th><th>근사 가격</th></tr></thead><tbody>";
+  shocks.forEach(function(s){
+    var dy=s/100;
+    if (discountMode==="single"&&y+dy<=-freq){
+      html+="<tr><td>"+fmtSigned(s,1)+"%p</td><td colspan='5'>계산 불가</td></tr>"; return;
+    }
+    var p=bondDirtyPrice(rows,dy)-accrued;
+    var approx=m.price*(1-m.mod*dy+0.5*m.conv*dy*dy)-accrued;
+    var cls=p>clean?"pos":(p<clean?"neg":"");
+    var base=Math.abs(clean)>1e-9?clean:m.price;
+    html+="<tr"+(s===0?' class="hl"':"")+"><td>"+(s===0?"현재":fmtSigned(s,1)+"%p")+"</td><td>"+
+      (discountMode==="curve"?(s===0?"이동 없음":fmtSigned(s,1)+"%p"):fmt((y+dy)*100,2)+"%")+
+      "</td><td>"+fmt(p,2)+"</td><td class='"+cls+"'>"+fmtSigned(p-clean,2)+
+      "</td><td class='"+cls+"'>"+fmtSigned((p/base-1)*100,2)+"%</td><td>"+fmt(approx,2)+"</td></tr>";
+  });
+  $("b-shock").innerHTML=html+"</tbody>";
+
+  var pts=[], line=[];
+  if (discountMode==="curve"){
+    for (var i=0;i<=60;i++){
+      var sh=-3+6*i/60;
+      pts.push([sh,bondDirtyPrice(rows,sh/100)-accrued]);
+      line.push([sh,m.price*(1-m.mod*sh/100)-accrued]);
+    }
+    $("b-chart").innerHTML=lineChart({
+      label:"가격 곡선 평행이동", xTitle:"곡선 평행이동 (%p)",
+      xFmt:function(v){return fmtSigned(v,1);}, yFmt:function(v){return fmt(v,0);},
+      series:[{pts:line,color:"var(--chart2)",dash:true},{pts:pts,color:"var(--chart)"}],
+      marker:[0,clean]
+    });
+    $("b-chart-cap").textContent="현재 고시가격(경과이자 제외) "+fmt(clean,2)+
+      " ("+curveSource+"). 곡선이 접선보다 위에 있는 만큼이 컨벡시티 효과입니다.";
+  } else {
+    var lo=Math.max(y-0.03,-freq+0.01), hi=y+0.03;
+    for (var j=0;j<=60;j++){
+      var yy=lo+(hi-lo)*j/60;
+      pts.push([yy*100,bondDirtyPrice(rows,yy-y)-accrued]);
+      line.push([yy*100,m.price*(1-m.mod*(yy-y))-accrued]);
+    }
+    $("b-chart").innerHTML=lineChart({
+      label:"가격 수익률 곡선", xTitle:"수익률 (연 %)",
+      xFmt:function(v){return fmt(v,1)+"%";}, yFmt:function(v){return fmt(v,0);},
+      series:[{pts:line,color:"var(--chart2)",dash:true},{pts:pts,color:"var(--chart)"}],
+      marker:[y*100,clean]
+    });
+    $("b-chart-cap").textContent="현재 수익률 "+fmt(y*100,2)+"%에서 고시가격(경과이자 제외) "+fmt(clean,2)+
+      ". 곡선이 접선보다 위에 있는 만큼이 컨벡시티 효과입니다.";
+  }
+
+  var cf="<thead><tr><th>시점 (년)</th><th>현금흐름</th><th>현가</th><th>가중치</th><th>시점×가중치</th></tr></thead><tbody>";
+  rows.forEach(function(r){
+    var pv=discountMode==="curve"
+      ? r.amt*Math.pow(1+spotAt(r.t,0),-r.t)
+      : r.amt*Math.pow(1+y/freq,-freq*r.t);
+    var w=pv/m.price;
+    cf+="<tr><td>"+fmt(r.t,4)+"<span class='sub'>"+isoDate(r.date)+"</span></td><td>"+fmt(r.amt,2)+
+      "</td><td>"+fmt(pv,2)+(discountMode==="curve"?"<span class='sub'>Spot "+fmt(spotAt(r.t,0)*100,2)+"%</span>":"")+
+      "</td><td>"+fmt(w*100,2)+"%</td><td>"+fmt(r.t*w,4)+"</td></tr>";
+  });
+  cf+="<tr class='hl'><td>합계</td><td>"+fmt(rows.reduce(function(a,r){return a+r.amt;},0),2)+
+    "</td><td>"+fmt(m.price,2)+"</td><td>100.00%</td><td>"+fmt(m.mac,4)+"</td></tr>";
+  $("b-cf").innerHTML=cf+"</tbody>";
+  updateAssetNote();
+}
+["b-face","b-coupon","b-yield","b-freq"].forEach(function(id){
+  $(id).addEventListener("input",calcBond);
+  $(id).addEventListener("change",calcBond);
+});
+$("b-mat").addEventListener("input",function(){
+  var mat=parseFloat($("b-mat").value), settle=parseDate($("b-settle").value);
+  if (isFinite(mat)&&mat>0&&settle){
+    $("b-maturity").value=isoDate(addMonths(settle,Math.round(mat*12)));
+  }
+  calcBond();
+});
+["b-settle","b-maturity"].forEach(function(id){
+  $(id).addEventListener("input",function(){ syncMatFromDates(); calcBond(); });
+  $(id).addEventListener("change",function(){ syncMatFromDates(); calcBond(); });
+});
+$("b-mid-example").addEventListener("click",function(){
+  var settle=parseDate($("b-settle").value), maturity=parseDate($("b-maturity").value);
+  var freq=parseInt($("b-freq").value,10);
+  if (!settle||!maturity||settle>=maturity) return;
+  var sched=bondSchedule(settle,maturity,freq);
+  var mid=new Date(sched.prev.getTime()+Math.floor(sched.periodDays/2)*86400000);
+  $("b-settle").value=isoDate(mid);
+  syncMatFromDates(); calcBond();
+});
+
+/* 자산이 어디서 왔는지: "bond" 1단계 채권, "preset" 예시, "manual" 직접 입력, "solver" 재배분 결과 */
+var assetSource="bond", assetBondSig="";
+function bondAssetRows(){
+  return bondState.rows.map(function(r){
+    return { t:Math.round(r.t*10000)/10000, amt:Math.round(r.amt*10000)/10000 };
+  });
+}
+function importBondToAsset(){
+  if (!bondState) return false;
+  assetCF = bondAssetRows();
+  assetSource="bond"; assetBondSig=JSON.stringify(assetCF);
+  if (discountMode!=="curve"){
+    var eff=(Math.pow(1+bondState.y/bondState.freq,bondState.freq)-1)*100;
+    $("i-rate").value=Math.round(eff*10000)/10000;
+  }
+  return true;
+}
+function updateAssetNote(){
+  var el=$("asset-source-note"); if (!el) return;
+  if (assetSource==="bond"){
+    el.textContent = (bondState && JSON.stringify(bondAssetRows())===assetBondSig)
+      ? "지금 자산은 1단계 채권의 현금흐름입니다."
+      : "1단계 채권 조건이 바뀌었습니다. 위 버튼을 누르면 자산을 바뀐 채권으로 다시 가져옵니다.";
+  } else {
+    el.textContent = "지금 자산은 "+
+      (assetSource==="preset"?"예시 값":assetSource==="solver"?"6단계 재배분 결과":"직접 입력한 값")+
+      "입니다. 1단계 채권을 자산으로 쓰려면 위 버튼을 누르세요.";
+  }
+}
+$("b-to-asset").addEventListener("click",function(){
+  if (!importBondToAsset()) return;
+  if (discountMode==="curve"){
+    $("i-status").textContent="채권 현금흐름 "+assetCF.length+
+      "건을 자산으로 가져왔습니다. 곡선 모드라 할인 곡선은 그대로입니다.";
+  } else {
+    $("i-status").textContent="채권 현금흐름 "+assetCF.length+
+      "건을 자산으로 가져왔고, 평가이율을 연 실효 "+fmt(parseFloat($("i-rate").value),4)+"%로 맞췄습니다.";
+  }
+  renderRows(); calcImm();
+  showStep(4);
+});
+
+/* ---------- 부채·자산 현금흐름 ---------- */
+var liabCF=[{t:10,amt:100}];
+var assetCF=[{t:5,amt:39.1763},{t:15,amt:63.8141}];
+
+function rowHTML(kind,idx,r){
+  return '<div class="cfrow">'+
+    '<input type="number" step="any" min="0" inputmode="decimal" aria-label="시점 년" data-kind="'+kind+'" data-idx="'+idx+'" data-f="t" value="'+r.t+'">'+
+    '<input type="number" step="any" inputmode="decimal" aria-label="금액" data-kind="'+kind+'" data-idx="'+idx+'" data-f="amt" value="'+r.amt+'">'+
+    '<button type="button" class="del" aria-label="행 삭제" data-del="'+kind+'" data-idx="'+idx+'">×</button></div>';
+}
+function renderRows(){
+  $("liab-rows").innerHTML=liabCF.map(function(r,i){return rowHTML("liab",i,r);}).join("");
+  $("asset-rows").innerHTML=assetCF.map(function(r,i){return rowHTML("asset",i,r);}).join("");
+  document.querySelectorAll("#panel-4 .cfrow input").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      var arr=inp.dataset.kind==="liab"?liabCF:assetCF;
+      arr[+inp.dataset.idx][inp.dataset.f]=parseFloat(inp.value);
+      if (inp.dataset.kind==="asset") assetSource="manual";
+      calcImm();
+    });
+  });
+  document.querySelectorAll("#panel-4 [data-del]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var arr=btn.dataset.del==="liab"?liabCF:assetCF;
+      if (arr.length<=1) return;
+      arr.splice(+btn.dataset.idx,1);
+      if (btn.dataset.del==="asset") assetSource="manual";
+      renderRows(); calcImm();
+    });
+  });
+}
+$("liab-add").addEventListener("click",function(){
+  var last=liabCF[liabCF.length-1];
+  liabCF.push({t:(isFinite(last.t)?last.t:0)+5,amt:100}); renderRows(); calcImm();
+});
+$("asset-add").addEventListener("click",function(){
+  var last=assetCF[assetCF.length-1];
+  assetCF.push({t:(isFinite(last.t)?last.t:0)+5,amt:100}); assetSource="manual"; renderRows(); calcImm();
+});
+$("preset-dispersed").addEventListener("click",function(){
+  if (discountMode==="single") $("i-rate").value=5;
+  liabCF=[{t:10,amt:100}];
+  assetCF=[{t:5,amt:39.1763},{t:15,amt:63.8141}];
+  assetSource="preset";
+  $("i-status").textContent="분산 자산 예시입니다. 부채 시점 전후에 자산을 나눠 둔 경우입니다."+
+    (discountMode==="curve"?" 곡선 모드에서는 판정이 곡선 기준으로 달라집니다.":"");
+  renderRows(); calcImm();
+});
+$("preset-identical").addEventListener("click",function(){
+  if (discountMode==="single") $("i-rate").value=5;
+  liabCF=[{t:10,amt:100}];
+  assetCF=[{t:10,amt:100}];
+  assetSource="preset";
+  $("i-status").textContent="동일 현금흐름 예시입니다. 현가와 듀레이션은 같지만 컨벡시티도 같아 레딩턴 세 번째 조건은 충족되지 않습니다.";
+  renderRows(); calcImm();
+});
+$("i-rate").addEventListener("input",calcImm);
+
+function validCF(arr){
+  return arr.filter(function(r){ return isFinite(r.t)&&isFinite(r.amt)&&r.t>=0&&r.amt!==0; });
+}
+function pill(ok,na){
+  if (na) return '<span class="pill na">판정 안 함</span>';
+  return '<span class="pill '+(ok?"ok":"bad")+'">'+(ok?"충족":"불충족")+"</span>";
+}
+function action(text){
+  return text ? '<div class="action"><b>조치</b> · '+text+"</div>" : "";
+}
+
+function calcImm(){
+  var i=parseFloat($("i-rate").value)/100;
+  var L=validCF(liabCF), A=validCF(assetCF);
+  var err=$("i-err"), msg="";
+  if (discountMode==="single"&&(!isFinite(i)||i<=-1)) msg="평가이율은 −100%보다 커야 합니다.";
+  else if (discountMode==="curve"&&!curveValid()) msg="금리 곡선에 만기와 금리를 한 행 이상 입력해 주세요.";
+  else if (!L.length) msg="부채 현금흐름을 한 건 이상 입력해 주세요.";
+  else if (!A.length) msg="자산 현금흐름을 한 건 이상 입력해 주세요.";
+  err.textContent=msg; err.className="err"+(msg?" show":"");
+  if (msg){
+    $("i-gap").innerHTML="";
+    $("i-gap-note").textContent="";
+    calcSolver(null,null); updateAssetNote(); return;
+  }
+
+  var lm=cfMetrics(L,immSpotFn(0)), am=cfMetrics(A,immSpotFn(0));
+  var surplus=am.pv-lm.pv;
+
+  function crow(name,lv,av,d,unit){
+    var diff=av-lv, cls=Math.abs(diff)<Math.pow(10,-d)/2?"":(diff>0?"pos":"neg");
+    return "<tr><td>"+name+"</td><td>"+fmt(lv,d)+unit+"</td><td>"+fmt(av,d)+unit+"</td><td class='"+cls+"'>"+fmtSigned(diff,d)+unit+"</td></tr>";
+  }
+  $("i-compare").innerHTML=
+    "<thead><tr><th>지표</th><th>부채</th><th>자산</th><th>차이</th></tr></thead><tbody>"+
+    crow("현가",lm.pv,am.pv,2,"")+
+    crow("맥컬레이 듀레이션",lm.mac,am.mac,4,"년")+
+    crow("수정 듀레이션",lm.mod,am.mod,4,"")+
+    crow("컨벡시티",lm.conv,am.conv,2,"")+
+    "<tr class='hl'><td>잉여 (자산 현가 − 부채 현가)</td><td colspan='2'></td><td>"+fmtSigned(surplus,2)+"</td></tr>"+
+    "</tbody>";
+
+  var pvOK=Math.abs(surplus)<=Math.abs(lm.pv)*0.001;
+  var durL=durBasis(lm), durA=durBasis(am), durDiff=durA-durL;
+  var durOK=isFinite(durA)&&isFinite(durL)&&Math.abs(durDiff)<=0.01;
+  var convOK=isFinite(am.conv)&&isFinite(lm.conv)&&am.conv>lm.conv+1e-9;
+  var redCount=[pvOK,durOK,convOK].filter(Boolean).length;
+  var durUnit=discountMode==="curve"?"":"년";
+
+  /* 듀레이션 갭: 단순 갭과 현가 가중 갭, 금리 1%p 변동 시 잉여 변화 추정 */
+  var weightedGap=(lm.pv!==0&&isFinite(durA)&&isFinite(durL))
+    ? (am.pv*durA-lm.pv*durL)/lm.pv : NaN;
+  var dollarModGap=am.pv*am.mod-lm.pv*lm.mod;
+  var surplusUp1=-dollarModGap*0.01, surplusDown1=dollarModGap*0.01;
+  function gapStat(main,k,v,u,sub){
+    var cls=!isFinite(v)||Math.abs(v)<(main?0.00005:0.005)?"":(v>0?" pos":" neg");
+    return "<div class='stat"+(main?" main":"")+"'><div class='k'>"+k+"</div>"+
+      "<div class='v"+cls+"'>"+fmtSigned(v,main?4:2)+u+"</div>"+
+      "<div class='u'>"+sub+"</div></div>";
+  }
+  $("i-gap").innerHTML=
+    gapStat(true,durBasisName()+" 갭",durDiff,durUnit,
+      "자산 "+fmt(durA,4)+durUnit+" − 부채 "+fmt(durL,4)+durUnit)+
+    "<div class='stat'><div class='k'>현가 가중 "+durBasisName()+" 갭</div>"+
+      "<div class='v"+(!isFinite(weightedGap)||Math.abs(weightedGap)<0.00005?"":(weightedGap>0?" pos":" neg"))+"'>"+
+      fmtSigned(weightedGap,4)+durUnit+"</div>"+
+      "<div class='u'>현가 차이를 반영해 부채 현가로 나눈 값</div></div>"+
+    gapStat(false,"금리 +1%p 시 잉여 변화 추정",surplusUp1,"","수정 듀레이션 1차 근사")+
+    gapStat(false,"금리 −1%p 시 잉여 변화 추정",surplusDown1,"","수정 듀레이션 1차 근사");
+  if (!isFinite(weightedGap)){
+    $("i-gap-note").textContent="자산과 부채 현가가 모두 양수일 때 듀레이션 갭을 계산할 수 있습니다.";
+  } else if (Math.abs(weightedGap)<=0.01){
+    $("i-gap-note").textContent="현가 가중 "+durBasisName()+" 갭이 0에 가까워, 작은 금리 변동에도 잉여가 거의 움직이지 않는 면역화에 가까운 상태입니다. 갭이 양수이면 금리 하락 시 잉여가 늘고 금리 상승 시 줄어들며, 음수이면 그 반대입니다.";
+  } else if (weightedGap>0){
+    $("i-gap-note").textContent="현가 가중 "+durBasisName()+" 갭이 양수입니다. 금리가 하락하면 잉여가 늘고, 금리가 상승하면 잉여가 줄어드는 방향입니다. 갭이 0에 가까울수록 면역화에 가깝고, 0에서 멀수록 금리 변동에 잉여가 더 크게 움직입니다.";
+  } else {
+    $("i-gap-note").textContent="현가 가중 "+durBasisName()+" 갭이 음수입니다. 금리가 하락하면 잉여가 줄고, 금리가 상승하면 잉여가 늘어나는 방향입니다. 갭이 0에 가까울수록 면역화에 가깝고, 0에서 멀수록 금리 변동에 잉여가 더 크게 움직입니다.";
+  }
+
+  var pvAction = pvOK ? "" : (surplus<0
+    ? "자산 현가가 "+fmt(-surplus,2)+" 부족합니다. 자산을 추가 매입하거나 부채를 축소해 현가를 맞추세요."
+    : "자산 현가가 "+fmt(surplus,2)+" 초과합니다. 초과분은 잉여로 운용하되, 현가를 맞춘 뒤 다시 판정하세요.");
+  var durAction = durOK ? "" : (durDiff<0
+    ? "자산 "+durBasisName()+"이 목표 "+fmt(durL,4)+durUnit+"보다 "+fmt(-durDiff,4)+durUnit+" 짧습니다. 장기 채권 비중을 확대하세요. 아래 자산 재배분 단계에서 후보 채권 비중을 구할 수 있습니다."
+    : "자산 "+durBasisName()+"이 목표 "+fmt(durL,4)+durUnit+"보다 "+fmt(durDiff,4)+durUnit+" 깁니다. 단기 채권 비중을 확대하세요. 아래 자산 재배분 단계에서 후보 채권 비중을 구할 수 있습니다.");
+  var convAction = convOK ? ""
+    : "부채 시점을 사이에 두고 자산 현금흐름을 양쪽으로 벌리는 바벨 구조로 컨벡시티를 키우세요.";
+
+  $("i-redington").innerHTML=
+    "<li><div class='body'><div class='t'>1. 현가 일치</div><div class='d'>자산 "+fmt(am.pv,2)+" · 부채 "+fmt(lm.pv,2)+" · 차이 "+fmtSigned(surplus,2)+"</div>"+action(pvAction)+"</div>"+pill(pvOK)+"</li>"+
+    "<li><div class='body'><div class='t'>2. "+durBasisName()+" 일치</div><div class='d'>자산 "+fmt(durA,4)+durUnit+" · 부채 "+fmt(durL,4)+durUnit+" · 차이 "+fmtSigned(durDiff,4)+durUnit+
+      (discountMode==="curve"?" (맥컬레이 자산 "+fmt(am.mac,4)+"년 · 부채 "+fmt(lm.mac,4)+"년)":"")+
+      "</div>"+action(durAction)+"</div>"+pill(durOK)+"</li>"+
+    "<li><div class='body'><div class='t'>3. 자산 컨벡시티가 더 큼</div><div class='d'>자산 "+fmt(am.conv,2)+" · 부채 "+fmt(lm.conv,2)+
+      (Math.abs(am.conv-lm.conv)<=1e-9?" · 두 값이 같습니다":" · 차이 "+fmtSigned(am.conv-lm.conv,2))+"</div>"+action(convAction)+"</div>"+pill(convOK)+"</li>"+
+    "<li><div class='body'><div class='t'>레딩턴 면역화</div><div class='d'>세 조건 중 "+redCount+"개 충족. "+
+      (redCount===3?"작은 금리 평행이동에 대해 잉여가 줄지 않는 국소 면역화 상태입니다."
+        :"조건을 모두 충족하지 않으면 작은 평행이동에도 잉여가 줄 수 있습니다.")+"</div></div>"+pill(redCount===3)+"</li>";
+
+  /* 시점별 매칭 */
+  var times={};
+  L.forEach(function(r){ times[r.t]=(times[r.t]||{a:0,l:0}); times[r.t].l+=r.amt; });
+  A.forEach(function(r){ times[r.t]=(times[r.t]||{a:0,l:0}); times[r.t].a+=r.amt; });
+  var tkeys=Object.keys(times).map(Number).sort(function(a,b){return a-b;});
+  var matchOK=tkeys.every(function(t){ return times[t].a+1e-9>=times[t].l; });
+  var short=tkeys.filter(function(t){ return times[t].a+1e-9<times[t].l; });
+
+  var liabTimes={}; L.forEach(function(r){ liabTimes[r.t]=true; });
+  var single=Object.keys(liabTimes).length===1;
+  var fullOK=false, fullDesc="";
+  if (single){
+    var T=+Object.keys(liabTimes)[0];
+    var before=A.some(function(r){return r.t<T-1e-9&&r.amt>0;});
+    var after=A.some(function(r){return r.t>T+1e-9&&r.amt>0;});
+    fullOK=pvOK&&durOK&&before&&after;
+    fullDesc="단일 부채("+fmt(T,2)+"년) 기준: 현가·"+durBasisName()+" 일치와 부채 시점 전후 자산 보유를 함께 봅니다. "+
+      "전 자산 "+(before?"있음":"없음")+" · 후 자산 "+(after?"있음":"없음")+".";
+  } else {
+    fullDesc="부채 시점이 여러 개라 단일 부채 기준의 완전면역화 판정은 적용하지 않습니다. 레딩턴 조건과 아래 잉여 곡선으로 판단해 주세요.";
+  }
+
+  var matchAction = matchOK ? ""
+    : "부족한 시점: "+short.map(function(t){
+        return fmt(t,2)+"년 ("+fmt(times[t].l-times[t].a,2)+" 부족)";
+      }).join(", ")+". 그 시점 이전에 만기가 오는 자산으로 채우세요. 매칭을 포기하면 재투자 위험이 남습니다.";
+
+  $("i-matching-verdict").innerHTML=
+    "<li><div class='body'><div class='t'>현금흐름 매칭</div><div class='d'>"+
+      (matchOK?"모든 시점에서 자산이 부채 이상입니다."
+        :"부족한 시점: "+short.map(function(t){return fmt(t,2)+"년";}).join(", ")+".")+
+      "</div>"+action(matchAction)+"</div>"+pill(matchOK)+"</li>"+
+    "<li><div class='body'><div class='t'>완전면역화</div><div class='d'>"+fullDesc+"</div></div>"+pill(fullOK,!single)+"</li>";
+
+  var mh="<thead><tr><th>시점 (년)</th><th>자산</th><th>부채</th><th>차이</th><th>판정</th></tr></thead><tbody>";
+  tkeys.forEach(function(t){
+    var d=times[t].a-times[t].l, ok=d>=-1e-9;
+    mh+="<tr><td>"+fmt(t,2)+"</td><td>"+fmt(times[t].a,2)+"</td><td>"+fmt(times[t].l,2)+
+      "</td><td class='"+(ok?"pos":"neg")+"'>"+fmtSigned(d,2)+"</td><td>"+(ok?"덮음":"부족")+"</td></tr>";
+  });
+  $("i-matching").innerHTML=mh+"</tbody>";
+
+  /* 잉여 곡선 */
+  var pts=[];
+  for (var k=0;k<=60;k++){
+    var shift=-3+6*k/60;
+    if (discountMode==="single"&&i+shift/100<=-0.999) continue;
+    pts.push([shift, cfMetrics(A,immSpotFn(shift/100)).pv-cfMetrics(L,immSpotFn(shift/100)).pv]);
+  }
+  $("i-chart").innerHTML=lineChart({
+    label:"금리 평행이동과 잉여", xTitle:(discountMode==="curve"?"곡선":"평가이율")+" 평행이동 (%p)",
+    xFmt:function(v){return fmtSigned(v,1);}, yFmt:function(v){return fmt(v,2);},
+    series:[{pts:pts,color:"var(--chart)"}], zeroLine:true, marker:[0,surplus]
+  });
+  $("i-chart-cap").textContent="현재 잉여 "+fmtSigned(surplus,2)+
+    (discountMode==="curve"?" ("+curveSource+")":"")+
+    ". 곡선이 0선 아래로 내려가는 구간에서는 그만큼의 평행이동으로 자산이 부채에 못 미칩니다.";
+
+  var sh="<thead><tr><th>평행이동</th><th>"+(discountMode==="curve"?"곡선 이동":"평가이율")+
+    "</th><th>자산 현가</th><th>부채 현가</th><th>잉여</th></tr></thead><tbody>";
+  [-2,-1,-0.5,0,0.5,1,2].forEach(function(s){
+    if (discountMode==="single"&&i+s/100<=-1){
+      sh+="<tr><td>"+fmtSigned(s,1)+"%p</td><td colspan='4'>계산 불가</td></tr>"; return;
+    }
+    var av=cfMetrics(A,immSpotFn(s/100)).pv, lv=cfMetrics(L,immSpotFn(s/100)).pv, su=av-lv;
+    sh+="<tr"+(s===0?' class="hl"':"")+"><td>"+(s===0?"현재":fmtSigned(s,1)+"%p")+"</td><td>"+
+      (discountMode==="curve"?(s===0?"이동 없음":fmtSigned(s,1)+"%p"):fmt((i+s/100)*100,2)+"%")+
+      "</td><td>"+fmt(av,2)+"</td><td>"+fmt(lv,2)+
+      "</td><td class='"+(su>0?"pos":su<0?"neg":"")+"'>"+fmtSigned(su,2)+"</td></tr>";
+  });
+  $("i-shock").innerHTML=sh+"</tbody>";
+
+  calcSolver(L,lm);
+  updateAssetNote();
+}
+
+/* ---------- 자산 후보 배분 ---------- */
+var CAND_NAMES=["후보 A","후보 B","후보 C"];
+var CAND_DEFAULTS=[
+  {mat:5,coupon:0,cf:"5:100"},
+  {mat:15,coupon:0,cf:"15:100"},
+  {mat:10,coupon:5,cf:"10:100"}
+];
+var solverState=null;
+
+function buildCandidates(){
+  $("candgrid").innerHTML=CAND_DEFAULTS.map(function(d,idx){
+    return '<div class="cand" id="cand-'+idx+'">'+
+      '<h3>'+CAND_NAMES[idx]+'</h3>'+
+      '<label class="field"><span>정의 방식</span>'+
+        '<select id="cand-'+idx+'-type">'+
+          '<option value="bond" selected>채권 (만기·쿠폰)</option>'+
+          '<option value="cf">현금흐름 직접 입력</option>'+
+        '</select></label>'+
+      '<div id="cand-'+idx+'-bond">'+
+        '<div class="grid2">'+
+          '<label class="field"><span>만기 <em>년</em></span>'+
+            '<input type="number" id="cand-'+idx+'-mat" value="'+d.mat+'" min="0" step="any" inputmode="decimal"></label>'+
+          '<label class="field"><span>쿠폰율 <em>연 %</em></span>'+
+            '<input type="number" id="cand-'+idx+'-coupon" value="'+d.coupon+'" step="any" inputmode="decimal"></label>'+
+        '</div>'+
+        '<label class="field"><span>쿠폰 지급 주기</span>'+
+          '<select id="cand-'+idx+'-freq">'+
+            '<option value="1" selected>연 1회</option><option value="2">반기</option><option value="4">분기</option>'+
+          '</select></label>'+
+      '</div>'+
+      '<div id="cand-'+idx+'-cffields" hidden>'+
+        '<label class="field"><span>현금흐름 <em>시점:금액</em></span>'+
+          '<input type="text" id="cand-'+idx+'-cf" value="'+d.cf+'"></label>'+
+      '</div>'+
+      '<p class="info" id="cand-'+idx+'-info"></p>'+
+    '</div>';
+  }).join("");
+  CAND_DEFAULTS.forEach(function(d,idx){
+    $("cand-"+idx+"-type").addEventListener("change",function(){
+      var isBond=this.value==="bond";
+      $("cand-"+idx+"-bond").hidden=!isBond;
+      $("cand-"+idx+"-cffields").hidden=isBond;
+      calcImm();
+    });
+    ["mat","coupon","freq","cf"].forEach(function(f){
+      $(("cand-"+idx+"-"+f)).addEventListener("input",calcImm);
+      $(("cand-"+idx+"-"+f)).addEventListener("change",calcImm);
+    });
+  });
+}
+function candidateRows(idx){
+  var type=$("cand-"+idx+"-type").value;
+  if (type==="cf"){
+    var text=$("cand-"+idx+"-cf").value.trim();
+    if (!text) return {error:CAND_NAMES[idx]+" 현금흐름을 「시점:금액」으로 입력해 주세요."};
+    var rows=[];
+    var parts=text.split(/[,;\n]+/).map(function(s){return s.trim();}).filter(Boolean);
+    for (var i=0;i<parts.length;i++){
+      var kv=parts[i].split(/[:\s]+/).filter(Boolean);
+      var t=parseFloat(kv[0]), amt=parseFloat(kv[1]);
+      if (!isFinite(t)||!isFinite(amt)||t<0||amt===0)
+        return {error:CAND_NAMES[idx]+" 현금흐름 「"+parts[i]+"」를 읽지 못했습니다. 「5:100, 10:105」처럼 써 주세요."};
+      rows.push({t:t,amt:amt});
+    }
+    return {rows:rows,isBond:false};
+  }
+  var mat=parseFloat($("cand-"+idx+"-mat").value);
+  var coupon=parseFloat($("cand-"+idx+"-coupon").value)/100;
+  var freq=parseInt($("cand-"+idx+"-freq").value,10);
+  var n=Math.round(mat*freq);
+  if (!(mat>0)||n<1) return {error:CAND_NAMES[idx]+" 만기는 쿠폰 지급이 한 번 이상 있도록 입력해 주세요."};
+  if (!isFinite(coupon)||coupon<0) return {error:CAND_NAMES[idx]+" 쿠폰율은 0 이상으로 입력해 주세요."};
+  var rows2=[], cpn=100*coupon/freq;
+  for (var k=1;k<=n;k++) rows2.push({t:k/freq,amt:cpn+(k===n?100:0)});
+  var usedMat=n/freq;
+  return {rows:rows2,isBond:true,
+    matNote:Math.abs(usedMat-mat)>1e-9 ? "만기 "+(Math.round(mat*100)/100)+"년은 쿠폰 주기에 맞춰 "+(Math.round(usedMat*100)/100)+"년으로 계산했습니다." : ""};
+}
+function solveWeights(ds, dTarget, criterion){
+  // ds: 후보별 듀레이션. 반환: 현가 비중 배열 또는 {error}
+  if (ds.length===2){
+    if (Math.abs(ds[0]-ds[1])<1e-9)
+      return {error:"두 후보의 "+durBasisName()+"이 같아 비중을 정할 수 없습니다. 만기가 다른 후보를 넣어 주세요."};
+    var w1=(dTarget-ds[1])/(ds[0]-ds[1]);
+    return [w1,1-w1];
+  }
+  if (Math.max.apply(null,ds)-Math.min.apply(null,ds)<1e-9)
+    return {error:"세 후보의 "+durBasisName()+"이 모두 같아 비중을 정할 수 없습니다."};
+  if (criterion==="spread"){
+    // 비중 제곱합 최소: w = w0 + A'(AA')^-1 (b - A w0), A=[[1,1,1],[d1,d2,d3]]
+    var sd=ds[0]+ds[1]+ds[2], sd2=ds[0]*ds[0]+ds[1]*ds[1]+ds[2]*ds[2];
+    var det=3*sd2-sd*sd;
+    var r1=0, r2=dTarget-sd/3;              // b - A w0 (w0=1/3씩)
+    var l1=(sd2*r1-sd*r2)/det, l2=(-sd*r1+3*r2)/det;
+    return ds.map(function(d){ return 1/3+l1+l2*d; });
+  }
+  return null; // convexity 기준은 호출 쪽에서 후보 컨벡시티까지 보고 고른다
+}
+function calcSolver(L, lm){
+  var err=$("solver-err"), out=$("solver-result");
+  var count=parseInt($("cand-count").value,10);
+  $("cand-2").hidden=count<3;
+  $("cand-criterion").disabled=count<3;
+  solverState=null;
+  $("solver-to-asset").disabled=true;
+  function fail(msg){
+    err.textContent=msg; err.className="err"+(msg?" show":"");
+    out.innerHTML="";
+  }
+  if (!L||!lm||!(lm.pv>0)){ fail("부채 현금흐름을 먼저 입력하면 비중을 풀 수 있습니다."); return; }
+
+  var cands=[];
+  for (var idx=0;idx<count;idx++){
+    var cr=candidateRows(idx);
+    if (cr.error){ $("cand-"+idx+"-info").textContent=""; fail(cr.error); return; }
+    var m=cfMetrics(cr.rows,immSpotFn(0));
+    if (!(m.pv>0)||!isFinite(durBasis(m))){
+      $("cand-"+idx+"-info").textContent="";
+      fail(CAND_NAMES[idx]+" 현가가 0 이하라 자산 재배분에 쓸 수 없습니다."); return;
+    }
+    cands.push({idx:idx,rows:cr.rows,isBond:cr.isBond,pv:m.pv,mac:m.mac,
+      dur:durBasis(m),conv:m.conv});
+    $("cand-"+idx+"-info").innerHTML=
+      (cr.isBond?"액면 100 기준 ":"입력 단위 기준 ")+"현가 <b>"+fmt(m.pv,2)+"</b> · "+
+      durBasisName()+" <b>"+fmt(durBasis(m),4)+(discountMode==="curve"?"":"년")+"</b> · 컨벡시티 <b>"+fmt(m.conv,2)+"</b>"+
+      (cr.matNote?"<br>"+esc(cr.matNote):"");
+  }
+  if (count<3) $("cand-2-info").textContent="";
+
+  var dTarget=durBasis(lm), criterion=$("cand-criterion").value;
+  var ds=cands.map(function(c){return c.dur;});
+  var weights;
+  if (count===3&&criterion==="convexity"){
+    // 공매도 없이 컨벡시티 최대: 가능한 해 구간의 끝점(한 후보 비중 0) 중 최대
+    var best=null;
+    [[0,1],[0,2],[1,2]].forEach(function(pair){
+      var a=pair[0], b=pair[1];
+      if (Math.abs(ds[a]-ds[b])<1e-9) return;
+      var wa=(dTarget-ds[b])/(ds[a]-ds[b]), wb=1-wa;
+      if (wa<-1e-9||wb<-1e-9) return;
+      var w=[0,0,0]; w[a]=Math.max(wa,0); w[b]=Math.max(wb,0);
+      var conv=w[0]*cands[0].conv+w[1]*cands[1].conv+w[2]*cands[2].conv;
+      if (!best||conv>best.conv) best={w:w,conv:conv};
+    });
+    if (!best){
+      fail("공매도 없이는 부채 "+durBasisName()+" "+fmt(dTarget,4)+
+        "을 맞출 수 없습니다. 후보 만기 범위가 부채를 사이에 두도록 바꾸거나, 기준을 비중 분산으로 바꿔 보세요.");
+      return;
+    }
+    weights=best.w;
+  } else {
+    weights=solveWeights(ds,dTarget,criterion);
+    if (weights.error){ fail(weights.error); return; }
+  }
+  err.textContent=""; err.className="err";
+
+  var portConv=0, portDur=0, anyShort=false;
+  var rowsHtml=cands.map(function(c,j){
+    var w=weights[j], amount=w*lm.pv, units=amount/c.pv;
+    portConv+=w*c.conv; portDur+=w*c.dur;
+    var isShort=w<-1e-9;
+    if (isShort) anyShort=true;
+    c.weight=w; c.amount=amount; c.units=units;
+    return "<tr><td>"+CAND_NAMES[c.idx]+"</td><td"+(isShort?' class="short"':"")+">"+fmt(w*100,2)+"%</td>"+
+      "<td>"+fmt(amount,4)+"</td><td>"+(c.isBond?fmt(units*100,4):fmt(units,4)+"배")+"</td>"+
+      "<td>"+(isShort?'<span class="short">공매도 필요</span>':"매입")+"</td></tr>";
+  }).join("");
+
+  var convOK=portConv>lm.conv+1e-9;
+  var redOK=convOK; // 현가·듀레이션은 풀이로 맞춘 상태
+  out.innerHTML=
+    "<table><thead><tr><th>후보</th><th>비중</th><th>투자 현가</th><th>매입량</th><th>비고</th></tr></thead>"+
+    "<tbody>"+rowsHtml+
+    "<tr class='hl'><td>합계</td><td>"+fmt(weights.reduce(function(a,w){return a+w;},0)*100,2)+"%</td>"+
+    "<td>"+fmt(lm.pv,4)+"</td><td></td><td></td></tr></tbody></table>"+
+    '<ul class="verdicts" style="margin-top:6px">'+
+    "<li><div class='body'><div class='t'>배분 포트폴리오의 레딩턴 판정</div>"+
+    "<div class='d'>현가 "+fmt(lm.pv,2)+" (부채와 일치) · "+durBasisName()+" "+fmt(portDur,4)+
+    (discountMode==="curve"?"":"년")+" (목표 "+fmt(dTarget,4)+(discountMode==="curve"?"":"년")+") · 컨벡시티 "+
+    fmt(portConv,2)+" (부채 "+fmt(lm.conv,2)+")</div>"+
+    (anyShort?action("음수 비중 후보는 공매도가 필요합니다. 공매도가 어려우면 부채 "+durBasisName()+
+      "을 사이에 두는 후보 조합으로 바꾸세요."):"")+
+    (!convOK?action("컨벡시티가 부채보다 크지 않습니다. 후보를 부채 시점 양쪽으로 더 벌리는 바벨 구조로 바꾸세요."):"")+
+    "</div>"+pill(redOK)+"</li></ul>"+
+    (count===3?'<p class="note">후보 3개는 조건이 하나 남아 '+
+      (criterion==="convexity"?"공매도 없이 컨벡시티가 가장 큰 해":"비중이 가장 고르게 나뉘는 해(제곱합 최소)")+
+      "를 골랐습니다.</p>":"");
+
+  // 자산으로 보낼 합산 현금흐름
+  var merged={};
+  cands.forEach(function(c){
+    c.rows.forEach(function(r){
+      var key=Math.round(r.t*1000000)/1000000;
+      merged[key]=(merged[key]||0)+r.amt*c.units;
+    });
+  });
+  solverState=Object.keys(merged).map(Number).sort(function(a,b){return a-b;})
+    .filter(function(t){ return Math.abs(merged[t])>1e-9; })
+    .map(function(t){ return {t:t,amt:Math.round(merged[t]*10000)/10000}; });
+  $("solver-to-asset").disabled=!solverState.length;
+}
+$("cand-count").addEventListener("change",calcImm);
+$("cand-criterion").addEventListener("change",calcImm);
+$("solver-to-asset").addEventListener("click",function(){
+  if (!solverState||!solverState.length) return;
+  assetCF=solverState.map(function(r){ return {t:r.t,amt:r.amt}; });
+  assetSource="solver";
+  renderRows(); calcImm();
+  $("solver-status").textContent="배분 결과 현금흐름 "+assetCF.length+
+    "건을 자산에 넣었습니다. 5단계 판정과 잉여 곡선이 이 자산 기준입니다.";
+  $("i-status").textContent="자산이 자산 재배분 결과로 교체됐습니다.";
+  showStep(5);
+});
+
+function calcAll(){
+  calcBond();
+  calcImm();
+  drawCurveChart();
+}
+
+buildCandidates();
+renderCurveRows();
+calcBond();
+importBondToAsset();   // 처음 자산은 1단계 채권
+renderRows();
+calcAll();
+</script>
+</body>
+</html>

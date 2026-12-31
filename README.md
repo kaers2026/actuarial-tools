@@ -12,8 +12,7 @@
 | 채권·면역화 계산기 | 채권 조건 → 수익률 결정 → 채권 결과 → 부채 현금흐름 결정 → 면역화 판정 → 자산 재배분 | https://kaers2026.github.io/actuarial-tools/bond-immunization/ |
 | 금리 ESG (경제 시나리오 생성기) | 위험중립 시나리오. 시장데이터 → 금리기간구조 → 모수추정 → 난수생성 → 시나리오생성 → 보고서. Hull–White 1요인 금리, 채권·주식·변액 펀드 시나리오 | https://kaers2026.github.io/actuarial-tools/rate-esg/ |
 | 금리연동형 저축보험 프라이싱 | 일시납 저축보험. 보험료와 사업비 → 공시이율 결정 → 계약자적립액과 해약환급금 → 위험조정(RA) → TVOG → 수익성 → 산출방법서. 공시이율은 직접 입력 또는 Hull–White 1요인 금리 시나리오 연동 | https://kaers2026.github.io/actuarial-tools/interest-linked/ |
-
-연금보험 도구는 따로 만들 예정입니다.
+| 전통형 확정연금 프라이싱 | 종신·확정기간·상속연금형, 일시납·월납. 계약 조건 → 기초율 → 계약자적립액·해약환급금과 연금액 → 위험조정(RA) → 수익성 → 산출방법서 | https://kaers2026.github.io/actuarial-tools/annuity/ |
 
 ## 알아 두실 것
 
